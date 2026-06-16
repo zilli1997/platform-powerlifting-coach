@@ -1,0 +1,3021 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Platform — Powerlifting Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090C;--c1:#0F1015;--c2:#15171E;--c3:#1C1F28;--c4:#23263200;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#ECEEF5;--sub:#8B93AD;--dim:#555E75;--faint:#333848;
+  --y:#E9FF52;--yd:rgba(233,255,82,0.10);--yd2:rgba(233,255,82,0.20);
+  --g:#35D68A;--gd:rgba(53,214,138,0.12);
+  --r:#FF5050;--rd:rgba(255,80,80,0.12);
+  --b:#5C8DF6;--bd:rgba(92,141,246,0.12);
+  --a:#F5A623;--ad:rgba(245,166,35,0.12);
+  --p:#9D7EFA;--pd:rgba(157,126,250,0.12);
+  --rad:7px;--rad2:11px;--rad3:15px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;min-height:100vh}
+/* LAYOUT */
+.shell{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+/* SIDEBAR */
+.sidebar{background:var(--c1);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sb-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.sb-logotext{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;letter-spacing:.5px}
+.sb-logotext span{color:var(--y)}
+.sb-logosub{font-size:9px;letter-spacing:1.1px;text-transform:uppercase;color:var(--dim);margin-top:1px}
+.sb-nav{padding:10px 8px;flex:1}
+.sb-label{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);padding:6px 8px 3px}
+.sb-btn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:var(--rad);background:none;border:none;color:var(--sub);font-size:12.5px;font-family:'Inter',sans-serif;cursor:pointer;text-align:left;transition:all .12s;margin-bottom:1px;white-space:nowrap}
+.sb-btn svg{flex-shrink:0;opacity:.65}.sb-btn:hover{background:var(--c2);color:var(--text)}.sb-btn:hover svg{opacity:1}
+.sb-btn.on{background:var(--yd2);color:var(--y);font-weight:600}.sb-btn.on svg{opacity:1}
+.sb-roster{padding:8px 8px 14px;border-top:1px solid var(--border);margin-top:auto}
+.sb-ath{display:flex;align-items:center;gap:7px;width:100%;padding:6px 10px;border-radius:var(--rad);background:none;border:none;cursor:pointer;transition:all .12s;margin-bottom:1px;text-align:left}
+.sb-ath:hover{background:var(--c2)}.sb-ath.on{background:var(--yd)}
+.sb-av{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:800;flex-shrink:0}
+.sb-an{font-size:12px;color:var(--sub);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-ath.on .sb-an{color:var(--text)}.sb-wk{font-size:10px;color:var(--faint);background:var(--c2);padding:1px 5px;border-radius:20px;flex-shrink:0}
+/* MAIN */
+.main{overflow-y:auto;display:flex;flex-direction:column;min-height:100vh}
+/* VIEWS */
+.view{display:none;flex-direction:column;flex:1}.view.on{display:flex}
+.topbar{padding:15px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg);position:sticky;top:0;z-index:30;flex-shrink:0;gap:10px}
+.tb-title{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;letter-spacing:.3px;white-space:nowrap}
+.tb-actions{display:flex;gap:7px;flex-shrink:0}
+.page{padding:22px 24px;flex:1}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:var(--rad);font-size:12.5px;font-weight:500;cursor:pointer;border:none;transition:all .12s;font-family:'Inter',sans-serif;white-space:nowrap;line-height:1.4;flex-shrink:0}
+.btn-y{background:var(--y);color:#09090C}.btn-y:hover{opacity:.85}
+.btn-g{background:var(--c2);color:var(--sub);border:1px solid var(--border)}.btn-g:hover{color:var(--text);border-color:var(--border2)}
+.btn-r{background:var(--rd);color:var(--r);border:1px solid rgba(255,80,80,.2)}.btn-r:hover{background:rgba(255,80,80,.2)}
+.btn-sm{padding:5px 10px;font-size:12px}.btn-xs{padding:3px 8px;font-size:11px;border-radius:5px}
+.ib{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--c2);cursor:pointer;color:var(--sub);transition:all .12s;flex-shrink:0}
+.ib:hover{color:var(--text);border-color:var(--border2)}.ib.del:hover{color:var(--r);border-color:rgba(255,80,80,.3);background:var(--rd)}
+/* STAT ROW */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat-card{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad2);padding:14px 16px}
+.stat-lbl{font-size:9px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+.stat-val{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;line-height:1}
+.stat-sub{font-size:10px;color:var(--sub);margin-top:3px}
+/* CARD */
+.card{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad2);padding:16px 18px}
+.card-h{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+/* ALERT */
+.alert-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--rad);margin-bottom:12px;border:1px solid;font-size:12px}
+.alert-y{background:var(--ad);border-color:rgba(245,166,35,.3);color:var(--a)}
+.alert-r{background:var(--rd);border-color:rgba(255,80,80,.3);color:var(--r)}
+/* BADGE */
+.badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;font-family:'Barlow Condensed',sans-serif;letter-spacing:.3px;white-space:nowrap}
+/* ROSTER LIST */
+.ath-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:opacity .12s}
+.ath-row:last-child{border-bottom:none}.ath-row:hover{opacity:.75}
+.ath-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:900;flex-shrink:0}
+.ath-info{flex:1;min-width:0}
+.ath-name-big{font-weight:600;font-size:13px}
+.ath-meta{font-size:11px;color:var(--sub);margin-top:1px}
+.ath-scores{display:flex;gap:10px}
+.ath-score{text-align:right}
+.ath-score .v{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800}
+.ath-score .l{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim)}
+/* ATHLETE DETAIL */
+.ath-detail-top{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px}
+.ath-detail-av{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;flex-shrink:0}
+.ath-detail-name{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:900;letter-spacing:.3px;line-height:1}
+.ath-detail-sub{font-size:12px;color:var(--sub);margin-top:3px}
+/* MAXES */
+.maxes-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.max-pill{flex:1;min-width:68px;background:var(--c2);border:1px solid var(--border);border-radius:var(--rad);padding:8px 10px;text-align:center}
+.max-pill .mp-lift{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--dim)}
+.max-pill .mp-kg{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;line-height:1;margin-top:2px}
+.max-pill .mp-u{font-size:9px;color:var(--dim)}
+.max-pill.tot{border-color:var(--y);background:var(--yd)}.max-pill.tot .mp-kg{color:var(--y)}
+/* SCORES */
+.scores-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.score-pill{flex:1;min-width:80px;background:var(--c3);border:1px solid var(--border);border-radius:var(--rad);padding:7px 10px;text-align:center}
+.sp-lbl{font-size:9px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--dim)}
+.sp-val{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:900;color:var(--y);line-height:1;margin-top:2px}
+/* SECTION DIVIDER */
+.sec-div{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--faint);padding-bottom:6px;border-bottom:1px solid var(--border);margin:20px 0 12px}
+/* PROGRAM PROGRESS WIDGET */
+.pp-wrap{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad2);overflow:hidden;margin-bottom:14px}
+.pp-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pp-name{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:900;letter-spacing:.3px}
+.pp-meta{font-size:11px;color:var(--sub);margin-top:2px}
+.pp-status{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;flex-shrink:0}
+.pp-bar-row{padding:10px 16px;background:var(--c2);border-bottom:1px solid var(--border)}
+.pp-bar{height:5px;background:var(--c3);border-radius:5px;overflow:hidden}
+.pp-bar-fill{height:100%;background:var(--y);border-radius:5px;transition:width .4s}
+.pp-weeks-strip{display:flex;overflow-x:auto;border-bottom:1px solid var(--border)}
+.pp-wk{flex:1;min-width:100px;padding:10px 12px;border-right:1px solid var(--border);cursor:pointer;transition:background .12s}
+.pp-wk:last-child{border-right:none}.pp-wk:hover{background:var(--c2)}
+.pp-wk.cur{background:var(--yd)}.pp-wk.past{opacity:.45}
+.pp-wk-lbl{font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.pp-wk.cur .pp-wk-lbl{color:var(--y)}
+.pp-day-tag{display:block;font-size:10px;color:var(--sub);background:var(--c3);border:1px solid var(--border);border-radius:4px;padding:2px 6px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-wk.cur .pp-day-tag{background:rgba(233,255,82,.15);border-color:rgba(233,255,82,.3);color:var(--y)}
+/* CURRENT WEEK DETAIL */
+.wk-detail-wrap{border:1px solid var(--border);border-radius:var(--rad2);overflow:hidden;margin-top:2px}
+.wk-day-block{border-bottom:1px solid var(--border)}
+.wk-day-block:last-child{border-bottom:none}
+.wk-day-head{display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--c2);cursor:pointer;user-select:none}
+.wk-day-head:hover{background:var(--c3)}
+.wk-day-title{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;letter-spacing:.4px;flex:1}
+.wk-day-body{padding:0}
+.ex-table-row{display:grid;gap:8px;padding:9px 16px;border-bottom:1px solid var(--border);align-items:start}
+.ex-table-row:last-child{border-bottom:none}
+.ex-table-row.head{background:var(--c2);padding:7px 16px}
+.ex-col-h{font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);text-align:center}
+.ex-col-h:first-child{text-align:left}
+.ex-name{font-weight:500;font-size:12.5px}
+.ex-sets-stack{display:flex;flex-direction:column;gap:2px}
+.ex-set-line{font-family:'JetBrains Mono',monospace;font-size:11px;text-align:center}
+.ex-1rm{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;color:var(--y);text-align:center}
+.ex-pct{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub);text-align:center}
+.rpe-tag{display:inline-block;font-size:10px;padding:1px 5px;border-radius:4px;font-weight:600;text-align:center}
+.rpe-lo{background:rgba(53,214,138,.15);color:var(--g)}.rpe-mid{background:rgba(245,166,35,.15);color:var(--a)}.rpe-hi{background:rgba(255,80,80,.15);color:var(--r)}
+/* HISTORY */
+.hist-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.hist-item:last-child{border-bottom:none}
+.hist-date-lbl{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.hist-ex-row{display:flex;align-items:baseline;gap:8px;margin-bottom:3px;flex-wrap:wrap}
+.hist-ex-name{font-weight:500;font-size:12px;min-width:110px}
+.hist-ex-sets{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub)}
+.hist-1rm{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;color:var(--y);margin-left:auto}
+/* PROGRAMS VIEW */
+.prog-card{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad2);margin-bottom:12px;overflow:hidden;transition:border-color .12s}
+.prog-card:hover{border-color:var(--border2)}.prog-card.warn{border-color:var(--a)!important}
+.pc-head{padding:14px 16px;display:flex;align-items:flex-start;gap:12px}
+.pc-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:900;flex-shrink:0}
+.pc-info{flex:1;min-width:0}
+.pc-name{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:900;letter-spacing:.3px}
+.pc-sub{font-size:11px;color:var(--sub);margin-top:2px}
+.pc-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.pc-actions{display:flex;gap:5px}
+.pc-pbar-row{padding:8px 16px;background:var(--c2);border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.pc-pbar{flex:1;height:4px;background:var(--c3);border-radius:4px;overflow:hidden}
+.pc-pbar-fill{height:100%;background:var(--y);border-radius:4px}
+.pc-pbar-lbl{font-size:10px;color:var(--dim);white-space:nowrap}
+/* WEEK STRIP in prog card */
+.ws-wrap{border-top:1px solid var(--border)}
+.ws-row{display:grid;grid-template-columns:80px 1fr;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.ws-row:last-child{border-bottom:none}.ws-row:hover{background:var(--c2)}.ws-row.cur{background:var(--yd)}
+.ws-wlbl{padding:9px 12px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;color:var(--dim);border-right:1px solid var(--border);display:flex;align-items:center}
+.ws-row.cur .ws-wlbl{color:var(--y)}
+.ws-days{padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ws-day-chip{font-size:10px;color:var(--sub);background:var(--c2);padding:2px 7px;border-radius:4px;border:1px solid var(--border)}
+.ws-row.cur .ws-day-chip{background:rgba(233,255,82,.12);border-color:rgba(233,255,82,.25);color:var(--y)}
+/* MODAL */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto}
+.backdrop.on{display:flex}
+.modal{background:var(--c1);border:1px solid var(--border2);border-radius:var(--rad3);padding:22px;width:100%;max-width:520px;box-shadow:0 24px 64px rgba(0,0,0,.6);margin:auto}
+.modal-lg{max-width:720px}.modal-xl{max-width:940px}
+.modal-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;letter-spacing:.3px;margin-bottom:18px}
+.fg{margin-bottom:12px}.fl{display:block;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--sub);margin-bottom:5px}
+.fi{width:100%;background:var(--c2);border:1px solid var(--border);border-radius:var(--rad);padding:8px 11px;font-size:13px;color:var(--text);font-family:'Inter',sans-serif;outline:none;transition:border-color .12s;appearance:none}
+.fi:focus{border-color:var(--y)}.fi::placeholder{color:var(--faint)}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+/* TABS */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:7px 13px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s;font-family:'Inter',sans-serif}
+.tab:hover{color:var(--text)}.tab.on{color:var(--y);border-bottom-color:var(--y)}
+/* TEMPLATE PICKER */
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.tpl-card{border:1px solid var(--border);border-radius:var(--rad2);padding:12px;cursor:pointer;transition:all .12s;background:var(--c2)}
+.tpl-card:hover{border-color:var(--border2)}.tpl-card.on{border-color:var(--y);background:var(--yd)}
+.tpl-name{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;margin-bottom:3px}
+.tpl-sub{font-size:10px;color:var(--sub);line-height:1.4}
+/* WEEK EDITOR */
+.wke-item{background:var(--c2);border:1px solid var(--border);border-radius:var(--rad2);margin-bottom:8px;overflow:hidden}
+.wke-head{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;transition:background .12s}
+.wke-head:hover{background:var(--c3)}
+.wke-body{padding:10px 12px;border-top:1px solid var(--border)}
+.daye-wrap{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad);margin-bottom:8px}
+.daye-head{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--c2);border-bottom:1px solid var(--border)}
+.daye-lbl{font-size:11px;font-weight:600;color:var(--sub);flex:1;background:transparent;border:none;outline:none;font-family:'Inter',sans-serif;color:var(--sub)}
+.daye-lbl:focus{color:var(--text)}
+.daye-body{padding:10px}
+.exe-block{background:var(--c2);border:1px solid var(--border);border-radius:var(--rad);padding:9px 10px;margin-bottom:7px}
+.exe-set-grid{display:grid;grid-template-columns:20px 44px 44px 52px 52px 1fr 20px;gap:4px;align-items:center}
+.mini{width:100%;background:var(--c3);border:1px solid var(--border);border-radius:4px;padding:3px 4px;font-size:11px;color:var(--text);font-family:'JetBrains Mono',monospace;outline:none;text-align:center;appearance:none}
+.mini:focus{border-color:var(--y)}
+.mini-txt{text-align:left;font-family:'Inter',sans-serif;padding:3px 6px}
+/* LOG MODAL */
+.log-block{background:var(--c2);border:1px solid var(--border);border-radius:var(--rad);padding:9px 10px;margin-bottom:7px}
+.log-row{display:grid;grid-template-columns:20px 1fr 1fr 1fr 60px 18px;gap:4px;align-items:center;margin-bottom:3px}
+/* EMPTY */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 20px;color:var(--dim);text-align:center}
+.empty svg{margin-bottom:12px;opacity:.35}.empty p{font-size:12.5px;color:var(--sub);margin-bottom:14px}
+/* SCROLL */
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--c3);border-radius:10px}
+/* RESPONSIVE */
+@media(max-width:720px){.shell{grid-template-columns:1fr}.sidebar{display:none}.stat-row{grid-template-columns:1fr 1fr}.fr2,.fr3{grid-template-columns:1fr}.tpl-grid{grid-template-columns:1fr}}
+
+/* AUTH SCREEN */
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-box{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad3);padding:32px;width:100%;max-width:380px;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.auth-logo{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;letter-spacing:.5px;text-align:center;margin-bottom:4px}
+.auth-logo span{color:var(--y)}
+.auth-sub{font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--dim);text-align:center;margin-bottom:24px}
+.auth-tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.auth-tab{flex:1;padding:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.auth-tab.on{color:var(--y);border-bottom-color:var(--y)}
+.auth-error{background:var(--rd);border:1px solid rgba(255,80,80,.25);color:var(--r);font-size:12px;padding:9px 12px;border-radius:var(--rad);margin-bottom:12px;display:none}
+.auth-info{background:var(--gd);border:1px solid rgba(53,214,138,.25);color:var(--g);font-size:12px;padding:9px 12px;border-radius:var(--rad);margin-bottom:12px;display:none}
+/* SIDEBAR FOOTER */
+.sb-footer{padding:10px 12px;border-top:1px solid var(--border)}
+.sb-coach-email{font-size:10px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:6px}
+/* TODAY WIDGET */
+.today-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:18px}
+.today-card{background:var(--c1);border:1px solid var(--border);border-radius:var(--rad2);overflow:hidden;cursor:pointer;transition:border-color .12s}
+.today-card:hover{border-color:var(--border2)}
+.today-card-head{padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:var(--c2)}
+.today-card-body{padding:10px 14px}
+.today-ex{display:flex;align-items:baseline;gap:6px;margin-bottom:4px;font-size:12px}
+.today-ex-name{font-weight:500;min-width:80px}
+.today-ex-sets{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub)}
+/* COMPETITION PR */
+.pr-comp{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:var(--yd2);color:var(--y);padding:2px 6px;border-radius:20px;margin-left:6px}
+</style>
+</head>
+<body>
+
+<!-- ─── AUTH SCREEN ─── -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">PLATFORM<span>.</span></div>
+    <div class="auth-sub">Powerlifting Coach</div>
+    <div class="auth-tabs">
+      <button class="auth-tab on" id="auth-tab-login" onclick="switchAuthTab('login')">Accedi</button>
+      <button class="auth-tab" id="auth-tab-register" onclick="switchAuthTab('register')">Registrati</button>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="auth-info" id="auth-info"></div>
+
+    <!-- LOGIN -->
+    <div id="auth-login">
+      <div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="login-email" placeholder="coach@palestra.com" autocomplete="username"></div>
+      <div class="fg"><label class="fl">Password</label><input class="fi" type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="btn btn-y" style="width:100%;justify-content:center;margin-top:6px" onclick="doLogin()">Accedi</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="auth-register" style="display:none">
+      <div class="fg"><label class="fl">Nome</label><input class="fi" type="text" id="reg-name" placeholder="Il tuo nome"></div>
+      <div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="reg-email" placeholder="coach@palestra.com" autocomplete="username"></div>
+      <div class="fg"><label class="fl">Password</label><input class="fi" type="password" id="reg-password" placeholder="••••••••" autocomplete="new-password">
+        <div style="font-size:10px;color:var(--dim);margin-top:5px;line-height:1.5">Almeno 8 caratteri, con maiuscola, minuscola, numero e simbolo (es. <code>Forza2026!</code>)</div>
+      </div>
+      <button class="btn btn-y" style="width:100%;justify-content:center;margin-top:6px" onclick="doRegister()">Crea account</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell" id="app-shell" style="display:none">
+
+<!-- ─── SIDEBAR ─── -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logotext">PLATFORM<span>.</span></div>
+    <div class="sb-logosub">Powerlifting Coach</div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-label">Menu</div>
+    <button class="sb-btn on" data-view="dashboard" onclick="nav('dashboard')">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard
+    </button>
+    <button class="sb-btn" data-view="programs" onclick="nav('programs')">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Programmi
+    </button>
+  </div>
+  <div class="sb-roster">
+    <div class="sb-label" style="padding:0 8px 5px">Atleti</div>
+    <div id="sb-list"></div>
+    <button class="sb-btn" onclick="openModalAth()" style="color:var(--y);margin-top:4px">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nuovo atleta
+    </button>
+  </div>
+  <div class="sb-footer">
+    <div class="sb-coach-email" id="sb-coach-email"></div>
+    <button class="btn btn-g btn-xs" style="width:100%;justify-content:center" onclick="doLogout()">⇥ Esci</button>
+  </div>
+</aside>
+
+<!-- ─── MAIN ─── -->
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="view on">
+    <div class="topbar">
+      <div class="tb-title">Dashboard</div>
+      <div class="tb-actions">
+        <button class="btn btn-g btn-sm" onclick="nav('programs')">Programmi</button>
+        <button class="btn btn-y btn-sm" onclick="openModalAth()">+ Atleta</button>
+      </div>
+    </div>
+    <div class="page">
+      <div id="dash-today"></div>
+      <div id="dash-alerts"></div>
+      <div class="stat-row" id="dash-stats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card"><div class="card-h">Roster atleti</div><div id="dash-roster"></div></div>
+        <div class="card"><div class="card-h">Programmi attivi</div><div id="dash-progs"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div class="card-h" style="margin:0">Confronto atleti</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px">Ordina per</span>
+            <select class="fi" id="cmp-sort" style="width:auto;font-size:11px;padding:5px 9px" onchange="renderComparisonTable()">
+              <option value="name">Nome</option>
+              <option value="total" selected>Totale (kg)</option>
+              <option value="wilks">Wilks 2020</option>
+              <option value="ipf">IPF GL Points</option>
+            </select>
+          </div>
+        </div>
+        <div id="dash-comparison"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATHLETE DETAIL -->
+  <div id="view-athlete" class="view">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="btn btn-g btn-sm" onclick="nav('dashboard')">← Indietro</button>
+        <div class="tb-title" id="ath-topbar-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+      </div>
+      <div class="tb-actions">
+        <button class="btn btn-g btn-sm" id="ath-export-btn">⇩ Esporta dati</button>
+        <button class="btn btn-g btn-sm" id="ath-edit-btn">✏ Modifica</button>
+        <button class="btn btn-r btn-sm" id="ath-delete-btn">🗑 Elimina atleta</button>
+        <button class="btn btn-y btn-sm" onclick="openModalLog()">+ Log allenamento</button>
+      </div>
+    </div>
+    <div class="page" id="ath-page"></div>
+  </div>
+
+  <!-- PROGRAMS -->
+  <div id="view-programs" class="view">
+    <div class="topbar">
+      <div class="tb-title">Programmi</div>
+      <button class="btn btn-y btn-sm" onclick="openModalProg()">+ Nuovo programma</button>
+    </div>
+    <div class="page">
+      <div id="prog-alerts"></div>
+      <div id="prog-list"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ═══════ MODAL: ATLETA ═══════ -->
+<div class="backdrop" id="modal-ath">
+<div class="modal">
+  <div class="modal-title" id="modal-ath-title">Nuovo atleta</div>
+  <div class="fr2">
+    <div class="fg"><label class="fl">Nome *</label><input class="fi" id="a-name" placeholder="Mario Rossi"></div>
+    <div class="fg"><label class="fl">Data di nascita</label><input class="fi" type="date" id="a-dob"></div>
+  </div>
+  <div class="fg"><label class="fl">Email atleta <span style="color:var(--dim);text-transform:none;font-weight:400">(per inviare il programma)</span></label><input class="fi" type="email" id="a-email" placeholder="atleta@email.com"></div>
+  <div class="fr2">
+    <div class="fg"><label class="fl">Categoria</label>
+      <select class="fi" id="a-cat">
+        <option value="">—</option>
+        <option>59 kg</option><option>66 kg</option><option>74 kg</option><option>83 kg</option>
+        <option>93 kg</option><option>105 kg</option><option>120 kg</option><option>120+ kg</option>
+        <option>47 kg (F)</option><option>52 kg (F)</option><option>57 kg (F)</option>
+        <option>63 kg (F)</option><option>72 kg (F)</option><option>84 kg (F)</option><option>84+ kg (F)</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Federazione</label>
+      <select class="fi" id="a-fed"><option value="">—</option><option>FIPL</option><option>IPF</option><option>CPU</option><option>USAPL</option><option>WPC</option><option>Altro</option></select>
+    </div>
+  </div>
+  <div class="fr2">
+    <div class="fg"><label class="fl">Peso corporeo (kg)</label><input class="fi" type="number" id="a-bw" placeholder="80" step="0.1"></div>
+    <div class="fg"><label class="fl">Sesso</label>
+      <select class="fi" id="a-sex"><option value="M">Maschile</option><option value="F">Femminile</option></select>
+    </div>
+  </div>
+  <div class="fg"><label class="fl" style="margin-bottom:6px">Massimali attuali (kg)</label></div>
+  <div class="fr3">
+    <div class="fg"><label class="fl">Squat</label><input class="fi" type="number" id="a-sq" placeholder="0" step="0.5"></div>
+    <div class="fg"><label class="fl">Bench</label><input class="fi" type="number" id="a-bp" placeholder="0" step="0.5"></div>
+    <div class="fg"><label class="fl">Deadlift</label><input class="fi" type="number" id="a-dl" placeholder="0" step="0.5"></div>
+  </div>
+  <div class="fg"><label class="fl">Note coach</label><textarea class="fi" id="a-notes" rows="2" placeholder="Caratteristiche, punti di forza, aree da sviluppare..."></textarea></div>
+  <div class="fg"><label class="fl">Colore</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px" id="a-colors"></div></div>
+  <div class="modal-footer">
+    <button class="btn btn-g" onclick="closeModal('modal-ath')">Annulla</button>
+    <button class="btn btn-y" onclick="saveAth()">Salva atleta</button>
+  </div>
+</div></div>
+
+<!-- ═══════ MODAL: PROGRAMMA ═══════ -->
+<div class="backdrop" id="modal-prog">
+<div class="modal modal-xl">
+  <div class="modal-title" id="modal-prog-title">Nuovo programma</div>
+
+  <!-- ── INFO ── -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+    <div class="fg" style="margin:0"><label class="fl">Nome programma *</label><input class="fi" id="p-name" placeholder="es. Prep gara autunno"></div>
+    <div class="fg" style="margin:0"><label class="fl">Atleta *</label><select class="fi" id="p-ath"><option value="">— seleziona —</option></select></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+    <div class="fg" style="margin:0"><label class="fl">Settimane</label><input class="fi" type="number" id="p-weeks" placeholder="4" min="1" max="52" oninput="onWeeksFreqChange()"></div>
+    <div class="fg" style="margin:0"><label class="fl">Sessioni/sett.</label><input class="fi" type="number" id="p-freq" placeholder="3" min="1" max="7" oninput="onWeeksFreqChange()"></div>
+    <div class="fg" style="margin:0"><label class="fl">Data inizio</label><input class="fi" type="date" id="p-start"></div>
+    <div class="fg" style="margin:0"><label class="fl">Data gara <span style="color:var(--a)">⚠-7gg</span></label><input class="fi" type="date" id="p-contest"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:16px">
+    <div class="fg" style="margin:0"><label class="fl">Focus</label>
+      <select class="fi" id="p-focus"><option value="">—</option><option>Volume base</option><option>Forza + tecnica</option><option>Peak pre-gara</option><option>Mantenimento</option><option>Deload</option></select>
+    </div>
+    <div class="fg" style="margin:0"><label class="fl">Note</label><input class="fi" id="p-notes" placeholder="Progressioni, blocchi..."></div>
+  </div>
+
+  <!-- ── TEMPLATE + WEEK STRIP (always visible) ── -->
+  <div style="border-top:1px solid var(--border);padding-top:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <p style="font-size:12px;font-weight:600;color:var(--sub);margin:0">Template base <span id="ptpl-warn" style="display:none;color:var(--a)">● aggiungi esercizi</span></p>
+    </div>
+    <div class="tpl-grid" id="tpl-picker"></div>
+    <div id="week-strip-wrap"></div>
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-g" onclick="closeModal('modal-prog')">Annulla</button>
+    <button class="btn btn-y" onclick="saveProg()">Salva programma</button>
+  </div>
+</div></div>
+
+<!-- ═══════ MODAL: GIORNO EDITOR (popup esercizi accessori) ═══════ -->
+<div class="backdrop" id="modal-day">
+<div class="modal modal-lg">
+  <div class="modal-title" id="modal-day-title">Giorno</div>
+  <div id="modal-day-sub" style="font-size:12px;color:var(--sub);margin:-12px 0 14px"></div>
+  <div id="modal-day-body"></div>
+  <div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap">
+    <button class="btn btn-y btn-sm" onclick="addExToCurrentDay(true)">+ Fondamentale</button>
+    <button class="btn btn-g btn-sm" onclick="addExToCurrentDay(false)">+ Accessorio</button>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-y" onclick="closeModal('modal-day');renderWeekStrip()">Fatto</button>
+  </div>
+</div></div>
+
+<!-- ═══════ MODAL: RIFERIMENTO % PER VARIANTE ESERCIZIO ═══════ -->
+<div class="backdrop" id="modal-exref">
+<div class="modal" style="max-width:440px">
+  <div class="modal-title" id="modal-exref-title">Riferimento percentuali</div>
+  <div id="modal-exref-step1">
+    <p style="font-size:13px;color:var(--text);line-height:1.6;margin-bottom:16px" id="modal-exref-q1"></p>
+    <div class="modal-footer" style="margin-top:0;border-top:none;padding-top:0">
+      <button class="btn btn-g" onclick="answerExRef(false)">No</button>
+      <button class="btn btn-y" onclick="answerExRef(true)">Sì, usa il PB</button>
+    </div>
+  </div>
+  <div id="modal-exref-step2" style="display:none">
+    <p style="font-size:13px;color:var(--text);line-height:1.6;margin-bottom:12px" id="modal-exref-q2"></p>
+    <div class="fg">
+      <label class="fl">Percentuale del PB principale</label>
+      <input class="fi" type="number" id="exref-pct" min="1" max="100" placeholder="es. 80" style="text-align:center;font-size:18px;font-family:'Barlow Condensed',sans-serif;font-weight:800">
+    </div>
+    <div class="modal-footer" style="margin-top:8px">
+      <button class="btn btn-y" style="width:100%;justify-content:center" onclick="confirmExRefPct()">Conferma</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- ═══════ MODAL: DUPLICA PROGRAMMA ═══════ -->
+<div class="backdrop" id="modal-dup">
+<div class="modal" style="max-width:440px">
+  <div class="modal-title">Duplica programma</div>
+  <div class="fg">
+    <label class="fl">Nuovo nome</label>
+    <input class="fi" id="dup-name" placeholder="es. Sheiko #29 — Ciclo 2">
+  </div>
+  <div class="fg">
+    <label class="fl">Assegna a</label>
+    <select class="fi" id="dup-ath"></select>
+  </div>
+  <p style="font-size:11px;color:var(--dim);line-height:1.5;margin-bottom:4px">Settimane, esercizi, percentuali, RPE e riferimenti delle varianti verranno copiati identici. Data di inizio, data gara e note verranno azzerate: potrai impostarle nel nuovo programma.</p>
+  <div class="modal-footer">
+    <button class="btn btn-g" onclick="closeModal('modal-dup')">Annulla</button>
+    <button class="btn btn-y" onclick="confirmDuplicateProg()">Duplica</button>
+  </div>
+</div></div>
+
+<!-- ═══════ MODAL: LOG ALLENAMENTO ═══════ -->
+<div class="backdrop" id="modal-log">
+<div class="modal modal-lg">
+  <div class="modal-title" id="modal-log-title">Log allenamento</div>
+  <div class="tabs">
+    <button class="tab on" id="tab-lprog" onclick="switchLogTab('lprog')">Dal programma</button>
+    <button class="tab" id="tab-lfree" onclick="switchLogTab('lfree')">Libero</button>
+  </div>
+  <div id="lprog">
+    <div class="fr2" style="margin-bottom:10px">
+      <div class="fg"><label class="fl">Data</label><input class="fi" type="date" id="l-date"></div>
+      <div class="fg"><label class="fl">Note sessione</label><input class="fi" id="l-notes" placeholder="Condizioni, feedback..."></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;font-size:12px;color:var(--sub)">
+      <input type="checkbox" id="l-is-comp" style="accent-color:var(--y);width:14px;height:14px">
+      🏆 <span>Sessione di gara — i massimali registrati verranno marcati come <b>PR da gara</b></span>
+    </label>
+    <div id="lprog-day-sel" style="margin-bottom:10px"></div>
+    <div id="lprog-exercises"></div>
+    <div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn btn-g btn-xs" onclick="addLogFreeEx('lprog-exercises')">+ Esercizio extra</button>
+      <button class="btn btn-y btn-xs" onclick="logAsPlanned()" title="Salva il giorno esattamente come programmato, con i kg calcolati dalle %">⚡ Tutto come previsto</button>
+    </div>
+  </div>
+  <div id="lfree" style="display:none">
+    <div class="fr2" style="margin-bottom:10px">
+      <div class="fg"><label class="fl">Data</label><input class="fi" type="date" id="lf-date"></div>
+      <div class="fg"><label class="fl">Note sessione</label><input class="fi" id="lf-notes" placeholder="Condizioni, feedback..."></div>
+    </div>
+    <div id="lfree-exercises"></div>
+    <button class="btn btn-g btn-xs" onclick="addLogFreeEx('lfree-exercises')" style="margin-top:6px">+ Esercizio</button>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-g" onclick="closeModal('modal-log')">Annulla</button>
+    <button class="btn btn-y" onclick="saveLog()">Salva allenamento</button>
+  </div>
+</div></div>
+
+<!-- ═══════ MODAL: WEEK DETAIL ═══════ -->
+<div class="backdrop" id="modal-wk">
+<div class="modal modal-lg">
+  <div class="modal-title" id="modal-wk-title">Settimana</div>
+  <div id="modal-wk-body"></div>
+  <div class="modal-footer">
+    <button class="btn btn-g" onclick="closeModal('modal-wk')">Chiudi</button>
+    <button class="btn btn-y" id="modal-wk-import">↓ Usa come base log</button>
+  </div>
+</div></div>
+
+<script>
+// ════════════════════════════════════════════════
+// BUILT-IN TEMPLATES
+// ════════════════════════════════════════════════
+const TPL = {
+  sheiko29:{
+    id:'sheiko29', name:'Sheiko #29',
+    desc:'4 sett · 3×/sett · Preparatorio · 70-85%',
+    color:'#5C8DF6', colorDim:'rgba(92,141,246,0.12)',
+    weeks:4, freq:3, focus:'Forza + tecnica',
+    notes:'Ciclo preparatorio. Lavoro 70-85% del massimale. Mai al cedimento: 1-2 rip in riserva su ogni serie.',
+    wd:[
+      {lbl:'Settimana 1',days:[
+        {lbl:'Giorno A',video:'',note:'',exs:[
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:5,p:70},{s:5,r:4,p:75}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:5,r:3,p:75}]},
+          {name:'Good Morning',sets:[{s:4,r:8,p:null,note:'leggero'}]}
+        ]},
+        {lbl:'Giorno B',video:'',note:'',exs:[
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:4,r:3,p:75},{s:4,r:3,p:70}]},
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:65},{s:4,r:3,p:70}]},
+          {name:'Deadlift',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:2,r:3,p:70},{s:4,r:3,p:75}]}
+        ]},
+        {lbl:'Giorno C',video:'',note:'',exs:[
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:5,r:3,p:75}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:4,r:3,p:75}]},
+          {name:'Bench Manubri',sets:[{s:3,r:10,p:null}]}
+        ]}
+      ]},
+      {lbl:'Settimana 2',days:[
+        {lbl:'Giorno A',video:'',note:'',exs:[
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:4,r:4,p:75},{s:2,r:3,p:80}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:4,r:3,p:75},{s:2,r:2,p:80}]},
+          {name:'Good Morning',sets:[{s:4,r:8,p:null}]}
+        ]},
+        {lbl:'Giorno B',video:'',note:'',exs:[
+          {name:'Deadlift',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:2,r:3,p:70},{s:4,r:3,p:75},{s:2,r:2,p:80}]},
+          {name:'Front Squat',sets:[{s:3,r:5,p:65}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:3,r:3,p:75}]}
+        ]},
+        {lbl:'Giorno C',video:'',note:'',exs:[
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:4,p:70},{s:4,r:3,p:75},{s:3,r:2,p:80}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:5,p:60},{s:2,r:3,p:70},{s:4,r:3,p:75},{s:2,r:2,p:80}]},
+          {name:'Tricipiti Cavi',sets:[{s:3,r:12,p:null}]}
+        ]}
+      ]},
+      {lbl:'Settimana 3',days:[
+        {lbl:'Giorno A',video:'',note:'',exs:[
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:2,r:3,p:70},{s:3,r:3,p:75},{s:3,r:2,p:80}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:2,r:3,p:70},{s:3,r:2,p:80},{s:2,r:2,p:85}]},
+          {name:'Good Morning',sets:[{s:4,r:8,p:null}]}
+        ]},
+        {lbl:'Giorno B',video:'',note:'',exs:[
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:1,r:3,p:70},{s:2,r:2,p:80},{s:3,r:2,p:85},{s:2,r:2,p:80},{s:2,r:3,p:75}]},
+          {name:'Deadlift',sets:[{s:1,r:4,p:50},{s:1,r:4,p:60},{s:2,r:3,p:70},{s:3,r:2,p:80}]}
+        ]},
+        {lbl:'Giorno C',video:'',note:'',exs:[
+          {name:'Squat',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:2,r:3,p:70},{s:3,r:2,p:80}]},
+          {name:'Bench Press',sets:[{s:1,r:5,p:50},{s:1,r:4,p:60},{s:1,r:3,p:70},{s:2,r:2,p:80},{s:2,r:2,p:75}]},
+          {name:'Bench Manubri',sets:[{s:3,r:10,p:null}]}
+        ]}
+      ]},
+      {lbl:'Settimana 4 – Deload',days:[
+        {lbl:'Giorno A',video:'',note:'',exs:[{name:'Squat',sets:[{s:1,r:5,p:50},{s:2,r:4,p:60},{s:3,r:3,p:65}]},{name:'Bench Press',sets:[{s:1,r:5,p:50},{s:2,r:4,p:60},{s:2,r:3,p:65}]}]},
+        {lbl:'Giorno B',video:'',note:'',exs:[{name:'Deadlift',sets:[{s:1,r:4,p:50},{s:2,r:3,p:60},{s:2,r:2,p:65}]},{name:'Bench Press',sets:[{s:2,r:5,p:60},{s:2,r:3,p:65}]}]},
+        {lbl:'Giorno C',video:'',note:'',exs:[{name:'Squat',sets:[{s:2,r:4,p:60},{s:2,r:3,p:65}]},{name:'Bench Press',sets:[{s:2,r:4,p:60},{s:2,r:3,p:65}]}]}
+      ]}
+    ]
+  },
+  wendler:{
+    id:'wendler', name:'5/3/1 Wendler',
+    desc:'4 sett ciclo · 4×/sett · Progressione mensile',
+    color:'#F5A623', colorDim:'rgba(245,166,35,0.12)',
+    weeks:4, freq:4, focus:'Forza + tecnica',
+    notes:'Training max = 90% del 1RM reale. Ogni ciclo: +2.5 kg a BP/OHP, +5 kg a SQ/DL. Ultima serie AMRAP.',
+    wd:[
+      {lbl:'Sett. 1 – 5s',days:[
+        {lbl:'Squat Day',video:'',note:'',exs:[{name:'Squat (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Squat',sets:[{s:1,r:5,p:65},{s:1,r:5,p:75},{s:1,r:5,p:85,note:'AMRAP'}]}]},
+        {lbl:'Bench Day',video:'',note:'',exs:[{name:'Bench Press (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Bench Press',sets:[{s:1,r:5,p:65},{s:1,r:5,p:75},{s:1,r:5,p:85,note:'AMRAP'}]}]},
+        {lbl:'Deadlift Day',video:'',note:'',exs:[{name:'Deadlift (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Deadlift',sets:[{s:1,r:5,p:65},{s:1,r:5,p:75},{s:1,r:5,p:85,note:'AMRAP'}]}]}
+      ]},
+      {lbl:'Sett. 2 – 3s',days:[
+        {lbl:'Squat Day',video:'',note:'',exs:[{name:'Squat (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Squat',sets:[{s:1,r:3,p:70},{s:1,r:3,p:80},{s:1,r:3,p:90,note:'AMRAP'}]}]},
+        {lbl:'Bench Day',video:'',note:'',exs:[{name:'Bench Press (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Bench Press',sets:[{s:1,r:3,p:70},{s:1,r:3,p:80},{s:1,r:3,p:90,note:'AMRAP'}]}]},
+        {lbl:'Deadlift Day',video:'',note:'',exs:[{name:'Deadlift (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Deadlift',sets:[{s:1,r:3,p:70},{s:1,r:3,p:80},{s:1,r:3,p:90,note:'AMRAP'}]}]}
+      ]},
+      {lbl:'Sett. 3 – 5/3/1',days:[
+        {lbl:'Squat Day',video:'',note:'',exs:[{name:'Squat (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Squat',sets:[{s:1,r:5,p:75},{s:1,r:3,p:85},{s:1,r:1,p:95,note:'AMRAP'}]}]},
+        {lbl:'Bench Day',video:'',note:'',exs:[{name:'Bench Press (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Bench Press',sets:[{s:1,r:5,p:75},{s:1,r:3,p:85},{s:1,r:1,p:95,note:'AMRAP'}]}]},
+        {lbl:'Deadlift Day',video:'',note:'',exs:[{name:'Deadlift (RW)',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:3,p:60}]},{name:'Deadlift',sets:[{s:1,r:5,p:75},{s:1,r:3,p:85},{s:1,r:1,p:95,note:'AMRAP'}]}]}
+      ]},
+      {lbl:'Sett. 4 – Deload',days:[
+        {lbl:'Squat Day',video:'',note:'',exs:[{name:'Squat',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:5,p:60}]}]},
+        {lbl:'Bench Day',video:'',note:'',exs:[{name:'Bench Press',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:5,p:60}]}]},
+        {lbl:'Deadlift Day',video:'',note:'',exs:[{name:'Deadlift',sets:[{s:1,r:5,p:40},{s:1,r:5,p:50},{s:1,r:5,p:60}]}]}
+      ]}
+    ]
+  },
+  texas:{
+    id:'texas', name:'Texas Method',
+    desc:'Ciclo settimanale · 3×/sett · Vol/Rec/Intensity',
+    color:'#FF5050', colorDim:'rgba(255,80,80,0.12)',
+    weeks:4, freq:3, focus:'Forza + tecnica',
+    notes:'Lun 5×5 ~77% (volume). Mer 2×5 leggero (recovery). Ven 1×5 nuovo PR. +2.5-5 kg ogni settimana.',
+    wd:[
+      {lbl:'Settimana 1',days:[
+        {lbl:'Lunedì – Volume',video:'',note:'',exs:[{name:'Squat',sets:[{s:5,r:5,p:77,note:'5×5'}]},{name:'Bench Press',sets:[{s:5,r:5,p:77}]},{name:'Deadlift',sets:[{s:1,r:5,p:77}]}]},
+        {lbl:'Mercoledì – Recovery',video:'',note:'',exs:[{name:'Squat',sets:[{s:2,r:5,p:62}]},{name:'OHP',sets:[{s:3,r:5,p:70}]}]},
+        {lbl:'Venerdì – Intensity',video:'',note:'',exs:[{name:'Squat',sets:[{s:1,r:5,p:85,note:'PR'}]},{name:'Bench Press',sets:[{s:1,r:5,p:85}]}]}
+      ]},
+      {lbl:'Settimana 2',days:[
+        {lbl:'Lunedì – Volume',video:'',note:'',exs:[{name:'Squat',sets:[{s:5,r:5,p:79,note:'+5 kg'}]},{name:'Bench Press',sets:[{s:5,r:5,p:79}]},{name:'Deadlift',sets:[{s:1,r:5,p:79}]}]},
+        {lbl:'Mercoledì – Recovery',video:'',note:'',exs:[{name:'Squat',sets:[{s:2,r:5,p:63}]},{name:'OHP',sets:[{s:3,r:5,p:72}]}]},
+        {lbl:'Venerdì – Intensity',video:'',note:'',exs:[{name:'Squat',sets:[{s:1,r:5,p:87,note:'PR'}]},{name:'Bench Press',sets:[{s:1,r:5,p:87}]}]}
+      ]},
+      {lbl:'Settimana 3',days:[
+        {lbl:'Lunedì – Volume',video:'',note:'',exs:[{name:'Squat',sets:[{s:5,r:5,p:81}]},{name:'OHP',sets:[{s:5,r:5,p:77}]},{name:'Deadlift',sets:[{s:1,r:5,p:81}]}]},
+        {lbl:'Mercoledì – Recovery',video:'',note:'',exs:[{name:'Squat',sets:[{s:2,r:5,p:65}]},{name:'Bench Press',sets:[{s:3,r:5,p:72}]}]},
+        {lbl:'Venerdì – Intensity',video:'',note:'',exs:[{name:'Squat',sets:[{s:1,r:5,p:89,note:'PR'}]},{name:'OHP',sets:[{s:1,r:5,p:82}]}]}
+      ]},
+      {lbl:'Sett. 4 – Deload',days:[
+        {lbl:'Lunedì',video:'',note:'',exs:[{name:'Squat',sets:[{s:3,r:5,p:65}]},{name:'Bench Press',sets:[{s:3,r:5,p:65}]}]},
+        {lbl:'Mercoledì',video:'',note:'',exs:[{name:'Squat',sets:[{s:2,r:5,p:60}]}]},
+        {lbl:'Venerdì',video:'',note:'',exs:[{name:'Squat',sets:[{s:1,r:5,p:70}]},{name:'Bench Press',sets:[{s:1,r:5,p:70}]}]}
+      ]}
+    ]
+  }
+};
+
+// ════════════════════════════════════════════════
+// STATE & STORAGE
+// ════════════════════════════════════════════════
+const COLORS = ['#E9FF52','#35D68A','#5C8DF6','#FF5050','#9D7EFA','#F5A623','#38BDF8','#FB923C'];
+const MO = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+// ════════════════════════════════════════════════
+// SUPABASE INIT
+// ════════════════════════════════════════════════
+const SUPABASE_URL = 'https://sqoulwnpautqpfhzkomi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_RIHhUR3U_rKm8Ut7zptrsg_Tx5_-w_2';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let DB = { athletes:[], programs:[], workouts:[] };
+let UI = { athId:null, selColor:COLORS[0], editAthId:null, editProgId:null, progWD:[], chosenTpl:null, exRefOverrides:{} };
+let CURRENT_USER = null;
+
+// ── Map between app's camelCase JS objects and Supabase's snake_case columns ──
+function athleteToRow(a, coachId) {
+  return {
+    id: a.id, coach_id: coachId, name: a.name, dob: a.dob || null, email: a.email || null,
+    category: a.category || null, federation: a.federation || null, sex: a.sex || 'M',
+    bw: a.bw ?? null, squat: a.squat ?? null, bench: a.bench ?? null, deadlift: a.deadlift ?? null,
+    notes: a.notes || null, color: a.color || null, pr_history: a.prHistory || []
+  };
+}
+function rowToAthlete(r) {
+  return {
+    id: r.id, name: r.name, dob: r.dob, email: r.email, category: r.category, federation: r.federation,
+    sex: r.sex, bw: r.bw, squat: r.squat, bench: r.bench, deadlift: r.deadlift,
+    notes: r.notes, color: r.color, prHistory: r.pr_history || []
+  };
+}
+function progToRow(p, coachId) {
+  return {
+    id: p.id, coach_id: coachId, athlete_id: p.athleteId, name: p.name,
+    weeks: p.weeks ?? null, freq: p.freq ?? null, start_date: p.startDate || null,
+    contest_date: p.contestDate || null, focus: p.focus || null, notes: p.notes || null,
+    source_tpl: p.sourceTpl || null, wd: p.wd || [], ex_ref_overrides: p.exRefOverrides || {}
+  };
+}
+function rowToProg(r) {
+  return {
+    id: r.id, athleteId: r.athlete_id, name: r.name, weeks: r.weeks, freq: r.freq,
+    startDate: r.start_date, contestDate: r.contest_date, focus: r.focus, notes: r.notes,
+    sourceTpl: r.source_tpl, wd: r.wd || [], exRefOverrides: r.ex_ref_overrides || {}
+  };
+}
+function workoutToRow(w, coachId) {
+  return { id: w.id, coach_id: coachId, athlete_id: w.athleteId, date: w.date, notes: w.notes || null, exs: w.exs || [] };
+}
+function rowToWorkout(r) {
+  return { id: r.id, athleteId: r.athlete_id, date: r.date, notes: r.notes, exs: r.exs || [] };
+}
+
+// ── Load all data for the logged-in coach ──
+async function dbLoad() {
+  if (!CURRENT_USER) return;
+  const [athRes, progRes, woRes] = await Promise.all([
+    sb.from('athletes').select('*').order('created_at'),
+    sb.from('programs').select('*').order('created_at'),
+    sb.from('workouts').select('*').order('date', { ascending: false })
+  ]);
+  if (athRes.error) console.error('load athletes', athRes.error);
+  if (progRes.error) console.error('load programs', progRes.error);
+  if (woRes.error) console.error('load workouts', woRes.error);
+  DB.athletes = (athRes.data || []).map(rowToAthlete);
+  DB.programs = (progRes.data || []).map(rowToProg);
+  DB.workouts = (woRes.data || []).map(rowToWorkout);
+}
+
+// ── Persist a single athlete (insert or update) ──
+async function dbSaveAthlete(a) {
+  const row = athleteToRow(a, CURRENT_USER.id);
+  const { error } = await sb.from('athletes').upsert(row);
+  if (error) { console.error('save athlete', error); alert('Errore salvataggio atleta: ' + error.message); }
+}
+async function dbDeleteAthlete(id) {
+  const { error } = await sb.from('athletes').delete().eq('id', id);
+  if (error) { console.error('delete athlete', error); alert('Errore eliminazione atleta: ' + error.message); }
+}
+async function dbSaveProgram(p) {
+  const row = progToRow(p, CURRENT_USER.id);
+  const { error } = await sb.from('programs').upsert(row);
+  if (error) { console.error('save program', error); alert('Errore salvataggio programma: ' + error.message); }
+}
+async function dbDeleteProgram(id) {
+  const { error } = await sb.from('programs').delete().eq('id', id);
+  if (error) { console.error('delete program', error); alert('Errore eliminazione programma: ' + error.message); }
+}
+async function dbSaveWorkout(w) {
+  const row = workoutToRow(w, CURRENT_USER.id);
+  const { error } = await sb.from('workouts').upsert(row);
+  if (error) { console.error('save workout', error); alert('Errore salvataggio allenamento: ' + error.message); }
+}
+
+// ════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════
+function switchAuthTab(tab) {
+  document.getElementById('auth-login').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('auth-register').style.display = tab === 'register' ? '' : 'none';
+  document.getElementById('auth-tab-login').classList.toggle('on', tab === 'login');
+  document.getElementById('auth-tab-register').classList.toggle('on', tab === 'register');
+  hideAuthMessages();
+}
+function hideAuthMessages() {
+  document.getElementById('auth-error').style.display = 'none';
+  document.getElementById('auth-info').style.display = 'none';
+}
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('auth-info').style.display = 'none';
+}
+function showAuthInfo(msg) {
+  const el = document.getElementById('auth-info');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function doLogin() {
+  hideAuthMessages();
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) { showAuthError('Inserisci email e password.'); return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) showAuthError(traduciErroreAuth(error.message));
+  // success handled by onAuthStateChange
+}
+
+function validatePassword(pw) {
+  if (pw.length < 8) return 'La password deve avere almeno 8 caratteri.';
+  if (!/[A-Z]/.test(pw)) return 'La password deve contenere almeno una lettera maiuscola.';
+  if (!/[a-z]/.test(pw)) return 'La password deve contenere almeno una lettera minuscola.';
+  if (!/[0-9]/.test(pw)) return 'La password deve contenere almeno un numero.';
+  if (!/[^A-Za-z0-9]/.test(pw)) return 'La password deve contenere almeno un simbolo (es. ! ? # @ %).';
+  return null;
+}
+
+async function doRegister() {
+  hideAuthMessages();
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  if (!email || !password) { showAuthError('Inserisci email e password.'); return; }
+  const pwErr = validatePassword(password);
+  if (pwErr) { showAuthError(pwErr); return; }
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { name } }
+  });
+  if (error) { showAuthError(traduciErroreAuth(error.message)); return; }
+  if (data.session) {
+    // Email confirmation disabled — logged in immediately, handled by onAuthStateChange
+  } else {
+    showAuthInfo('Registrazione completata! Controlla la tua email per confermare l\'account, poi accedi.');
+    switchAuthTab('login');
+  }
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  // UI reset handled by onAuthStateChange
+}
+
+function traduciErroreAuth(msg) {
+  if (/invalid login credentials/i.test(msg)) return 'Email o password non corretti.';
+  if (/user already registered/i.test(msg)) return 'Esiste già un account con questa email. Accedi invece di registrarti.';
+  if (/email not confirmed/i.test(msg)) return 'Email non confermata. Controlla la tua casella di posta.';
+  return msg;
+}
+
+function showAuth() {
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+  // reset forms
+  ['login-email','login-password','reg-name','reg-email','reg-password'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  hideAuthMessages();
+  switchAuthTab('login');
+}
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'grid';
+  const emailEl = document.getElementById('sb-coach-email');
+  if (emailEl) emailEl.textContent = CURRENT_USER?.email || '';
+}
+
+// ════════════════════════════════════════════════
+// MATH
+// ════════════════════════════════════════════════
+function e1rm(kg, r) {
+  if (!kg || !r || r < 1) return null;
+  if (r === 1) return kg;
+  const ep = Math.round(kg * (1 + r / 30));
+  const br = r < 37 ? Math.round(kg * (36 / (37 - r))) : null;
+  return br ? Math.round((ep + br) / 2) : ep;
+}
+function kgFromPct(ref, pct) {
+  if (!ref || !pct) return null;
+  return Math.round(ref * pct / 100 * 2) / 2;
+}
+function pctOf(kg, rm) {
+  if (!rm || !kg) return null;
+  return Math.round(kg / rm * 100);
+}
+
+// ── INTENSITÀ RELATIVA ──
+// Fattore di correzione per le ripetizioni (basato su Epley/Brzycki mediato):
+// più ripetizioni = più stress anche a parità di % → IR sale.
+// Tabella approssimata da letteratura pesistica sovietica/AIF.
+const IR_REP_FACTOR = { 1:1.00, 2:1.03, 3:1.06, 4:1.09, 5:1.12, 6:1.15, 7:1.18, 8:1.21, 9:1.24, 10:1.27, 12:1.33, 15:1.42 };
+function irRepFactor(reps) {
+  const r = Math.max(1, Math.round(reps));
+  if (IR_REP_FACTOR[r]) return IR_REP_FACTOR[r];
+  // Interpolate for values not in table
+  const keys = Object.keys(IR_REP_FACTOR).map(Number).sort((a,b)=>a-b);
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (r >= keys[i] && r <= keys[i+1]) {
+      const t = (r - keys[i]) / (keys[i+1] - keys[i]);
+      return IR_REP_FACTOR[keys[i]] + t * (IR_REP_FACTOR[keys[i+1]] - IR_REP_FACTOR[keys[i]]);
+    }
+  }
+  return 1.42; // cap at 15+
+}
+
+// IR per singola serie: pct × fattore_rip (restituisce un valore 0-100+ come %)
+function irForSet(pct, reps) {
+  if (!pct || !reps) return null;
+  return Math.round(pct * irRepFactor(reps) * 10) / 10;
+}
+
+// IR media per un esercizio (media pesata per numero di serie)
+function irForExercise(ex) {
+  const sets = (ex.sets || []).filter(st => st.p && st.r);
+  if (!sets.length) return null;
+  const total = sets.reduce((sum, st) => sum + irForSet(st.p, st.r) * (st.s || 1), 0);
+  const count = sets.reduce((sum, st) => sum + (st.s || 1), 0);
+  return Math.round(total / count * 10) / 10;
+}
+
+// Volume totale in kg (kg × rip × serie) per un esercizio
+function volumeForExercise(ex, ref) {
+  return (ex.sets || []).reduce((sum, st) => {
+    const kg = kgFromPct(ref, st.p) || 0;
+    return sum + kg * (st.r || 0) * (st.s || 1);
+  }, 0);
+}
+
+// IR media per tutto il giorno + volume totale
+function irForDay(day, athlete, exRefOverrides) {
+  let totalIRSets = 0, totalSets = 0, totalVol = 0;
+  (day.exs || []).forEach(ex => {
+    const ref = resolveExerciseRef(athlete, ex.name, exRefOverrides);
+    (ex.sets || []).filter(st => st.p && st.r).forEach(st => {
+      const n = st.s || 1;
+      totalIRSets += irForSet(st.p, st.r) * n;
+      totalSets += n;
+    });
+    totalVol += volumeForExercise(ex, ref);
+  });
+  return {
+    ir: totalSets ? Math.round(totalIRSets / totalSets * 10) / 10 : null,
+    vol: Math.round(totalVol)
+  };
+}
+
+// Color for IR value: green <70%, amber 70-85%, red >85%
+function irColor(ir) {
+  if (!ir) return 'var(--dim)';
+  if (ir < 70) return 'var(--g)';
+  if (ir < 85) return 'var(--a)';
+  return 'var(--r)';
+}
+function irLabel(ir) {
+  if (!ir) return '—';
+  if (ir < 70) return 'Stimolante';
+  if (ir < 80) return 'Moderata';
+  if (ir < 85) return 'Pesante';
+  return 'Molto pesante';
+}
+
+
+// Detects which of the three main lifts an exercise name refers to (by keyword match)
+function detectLiftCategory(name) {
+  if (/squat/i.test(name)) return 'squat';
+  if (/bench|panca/i.test(name)) return 'bench';
+  if (/(deadlift|stacco)/i.test(name)) return 'deadlift';
+  return null;
+}
+const LIFT_LABELS = { squat: 'Squat', bench: 'Panca', deadlift: 'Stacco' };
+
+// Resolves the kg reference to use for % calculations for a given exercise name,
+// taking into account per-program overrides for variants like "Front Squat"
+// that shouldn't simply use the main Squat PB.
+// `overrides` defaults to UI.exRefOverrides (used while editing a program in the modal),
+// but callers outside that context (e.g. PDF export) can pass prog.exRefOverrides directly.
+function resolveExerciseRef(athlete, exName, overrides) {
+  const cat = detectLiftCategory(exName);
+  if (!cat) return 0;
+  const mainPB = (athlete && (athlete[cat] || bestMax(athlete.id, cat))) || 0;
+  const ov = (overrides || UI.exRefOverrides || {})[exName];
+  if (ov === undefined) {
+    // No decision made yet for this exact exercise name — default to main PB
+    // (the popup will ask the coach the first time this name is typed)
+    return mainPB;
+  }
+  if (ov.usePB) return mainPB;
+  // Use a percentage of the main PB as this variant's reference
+  return kgFromPct(mainPB, ov.pct) || 0;
+}
+function wilks2020(bw, total, female) {
+  if (!bw || !total) return null;
+  const c = female
+    ? [-125.425539779509,13.7121941940124,-0.0930466940994424,-0.00139514082888081,7.07772978975814e-6,-9.54283906082378e-9]
+    : [47.4617885411949,8.47206137941125,-0.0685009337142268,0.000731756067529437,-1.99559716975555e-6,2.42734819768622e-9];
+  const d = c[0]+c[1]*bw+c[2]*bw**2+c[3]*bw**3+c[4]*bw**4+c[5]*bw**5;
+  return Math.round(total * (600 / d));
+}
+// IPF GL Coefficients 2020 (official, powerlifting total — squat+bench+deadlift)
+// Source: IPF "THE IPF GL COEFFICIENTS FOR RELATIVE SCORING", May 2020
+const IPF_GL_COEFFS = {
+  M: { raw: [1199.72839, 1025.18162, 0.00921], equipped: [1236.25115, 1449.21864, 0.01644] },
+  F: { raw: [610.32796, 1045.59282, 0.03048], equipped: [758.63878, 949.31382, 0.02435] }
+};
+function ipfGL(bw, total, female, equipped = false) {
+  if (!bw || !total) return null;
+  const c = IPF_GL_COEFFS[female ? 'F' : 'M'][equipped ? 'equipped' : 'raw'];
+  const denom = c[0] - c[1] * Math.exp(-c[2] * bw);
+  if (denom <= 0) return null;
+  return Math.round(100 * total / denom * 10) / 10;
+}
+function rpeClass(r) {
+  if (!r) return '';
+  return r <= 6 ? 'rpe-lo' : r <= 7.5 ? 'rpe-mid' : 'rpe-hi';
+}
+function uid() {
+  // Generate a valid UUID v4 (required by Supabase's uuid columns)
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  // Fallback for older browsers
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+function ini(n) { return (n || '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(); }
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.getDate() + ' ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+}
+function daysTo(iso) {
+  if (!iso) return null;
+  const d = new Date(iso + 'T00:00:00');
+  const n = new Date(); n.setHours(0,0,0,0);
+  return Math.round((d - n) / 86400000);
+}
+function getAth(id) { return DB.athletes.find(a => a.id === id); }
+function getProg(id) { return DB.programs.find(p => p.id === id); }
+function bestMax(athId, kw) {
+  let best = 0;
+  DB.workouts.filter(w => w.athleteId === athId).forEach(w =>
+    (w.exs || []).forEach(ex => {
+      if (ex.name.toLowerCase().includes(kw))
+        (ex.sets || []).forEach(st => { const rm = e1rm(st.kg, st.reps); if (rm > best) best = rm; });
+    })
+  );
+  return best || null;
+}
+function curWeekIdx(prog) {
+  if (!prog.startDate || !prog.wd || !prog.wd.length) return -1;
+  const start = new Date(prog.startDate + 'T00:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  const diff = Math.floor((now - start) / 86400000);
+  if (diff < 0) return -1;
+  const wi = Math.floor(diff / 7);
+  return wi < prog.wd.length ? wi : -2;
+}
+function activeProg(athId) {
+  return DB.programs
+    .filter(p => p.athleteId === athId)
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))[0] || null;
+}
+
+// ════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════
+function nav(viewName) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.getElementById('view-' + viewName).classList.add('on');
+  document.querySelectorAll('.sb-btn[data-view]').forEach(b => b.classList.remove('on'));
+  const sb = document.querySelector('.sb-btn[data-view="' + viewName + '"]');
+  if (sb) sb.classList.add('on');
+  if (viewName === 'dashboard') renderDash();
+  if (viewName === 'programs') renderProgs();
+}
+function openAth(id) {
+  UI.athId = id;
+  document.getElementById('ath-topbar-name').textContent = getAth(id)?.name || '';
+  document.getElementById('ath-edit-btn').onclick = () => openModalAth(id);
+  document.getElementById('ath-delete-btn').onclick = () => deleteAthlete(id);
+  document.getElementById('ath-export-btn').onclick = () => exportAthleteData(id);
+  renderAthDetail(id);
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.getElementById('view-athlete').classList.add('on');
+  document.querySelectorAll('.sb-btn[data-view]').forEach(b => b.classList.remove('on'));
+  renderSidebar();
+}
+
+// ════════════════════════════════════════════════
+// SIDEBAR
+// ════════════════════════════════════════════════
+function renderSidebar() {
+  const el = document.getElementById('sb-list');
+  if (!DB.athletes.length) { el.innerHTML = '<div style="padding:3px 8px;font-size:11px;color:var(--faint)">Nessun atleta</div>'; return; }
+  el.innerHTML = DB.athletes.map(a => {
+    const prog = activeProg(a.id);
+    const wi = prog ? curWeekIdx(prog) : -1;
+    const wkTxt = wi >= 0 ? 'Sett. ' + (wi + 1) : prog ? '—' : 'no prog';
+    return `<button class="sb-ath${UI.athId === a.id ? ' on' : ''}" onclick="openAth('${a.id}')">
+      <div class="sb-av" style="background:${a.color}22;color:${a.color}">${ini(a.name)}</div>
+      <span class="sb-an">${a.name}</span>
+      <span class="sb-wk">${wkTxt}</span>
+    </button>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// VISTA OGGI
+// ════════════════════════════════════════════════
+function renderTodayWidget() {
+  const el = document.getElementById('dash-today');
+  if (!el) return;
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const todayISO = today.toISOString().slice(0,10);
+  const DAY_NAMES = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+  const todayName = DAY_NAMES[today.getDay()];
+
+  // Find all athletes with an active program and compute which day(s) fall today
+  const items = [];
+  DB.athletes.forEach(a => {
+    const prog = activeProg(a.id);
+    if (!prog) return;
+    const wi = curWeekIdx(prog);
+    if (wi < 0) return;
+    const wk = prog.wd?.[wi];
+    if (!wk?.days?.length) return;
+
+    // Determine which training days fall today by distributing days evenly across the week
+    const freq = wk.days.length;
+    const startOfWeek = new Date(prog.startDate + 'T00:00:00');
+    // Find start of current week (Monday)
+    const dayOfWeek = (today.getDay() + 6) % 7; // Mon=0..Sun=6
+    const monday = new Date(today); monday.setDate(today.getDate() - dayOfWeek);
+    // Spread training days across Mon-Sun evenly
+    const trainingDays = [];
+    for (let i = 0; i < freq; i++) {
+      const slot = Math.round(i * 7 / freq);
+      trainingDays.push(slot); // 0=Mon .. 6=Sun
+    }
+    // Check if today's slot matches
+    const todaySlot = dayOfWeek;
+    const matchedDayIndices = trainingDays.map((slot, di) => ({ slot, di })).filter(x => x.slot === todaySlot);
+
+    // Also check if coach already logged today for this athlete
+    const alreadyLogged = DB.workouts.some(w => w.athleteId === a.id && w.date === todayISO);
+
+    matchedDayIndices.forEach(({ di }) => {
+      if (di < wk.days.length) items.push({ a, prog, wi, wk, day: wk.days[di], di, alreadyLogged });
+    });
+  });
+
+  if (!items.length) {
+    el.innerHTML = `<div class="card" style="margin-bottom:14px">
+      <div class="card-h">📅 Oggi — ${todayName} ${fmtDate(todayISO)}</div>
+      <div style="font-size:12px;color:var(--dim);padding:4px 0">Nessun atleta ha una sessione programmata per oggi.</div>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = `<div class="card" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="card-h" style="margin:0">📅 Oggi — ${todayName} ${fmtDate(todayISO)}</div>
+      <span style="font-size:10px;color:var(--sub)">${items.length} sessione${items.length > 1 ? 'i' : ''} programmate</span>
+    </div>
+    <div class="today-grid">
+      ${items.map(({ a, prog, wi, wk, day, di, alreadyLogged }) => {
+        const sq = a.squat || bestMax(a.id, 'squat') || 0;
+        const bp = a.bench || bestMax(a.id, 'bench') || 0;
+        const dl = a.deadlift || bestMax(a.id, 'deadlift') || 0;
+        const exPreview = (day.exs || []).slice(0, 3).map(ex => {
+          const ref = resolveExerciseRef(a, ex.name, prog.exRefOverrides);
+          const topSet = (ex.sets || [])[0];
+          const kg = kgFromPct(ref, topSet?.p);
+          const setStr = topSet ? `${topSet.s||1}×${topSet.r}${kg ? '@'+kg+'kg' : topSet.p ? '@'+topSet.p+'%' : ''}` : '';
+          return `<div class="today-ex"><span class="today-ex-name">${esc(ex.name)}</span><span class="today-ex-sets">${setStr}</span></div>`;
+        }).join('');
+        const moreCount = (day.exs || []).length - 3;
+        return `<div class="today-card" onclick="openAth('${a.id}')">
+          <div class="today-card-head">
+            <div class="sb-av" style="background:${a.color}22;color:${a.color}">${ini(a.name)}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</div>
+              <div style="font-size:10px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(day.lbl||'Giorno '+(di+1))} · Sett. ${wi+1}</div>
+            </div>
+            ${alreadyLogged
+              ? `<span class="badge" style="background:var(--gd);color:var(--g);flex-shrink:0">✓ Loggato</span>`
+              : `<button class="btn btn-y btn-xs" style="flex-shrink:0" onclick="event.stopPropagation();quickLog('${a.id}','${prog.id}',${wi},${di})">Log</button>`}
+          </div>
+          <div class="today-card-body">
+            ${exPreview}
+            ${moreCount > 0 ? `<div style="font-size:10px;color:var(--dim);margin-top:3px">+${moreCount} altri esercizi</div>` : ''}
+            ${!day.exs?.length ? '<div style="font-size:11px;color:var(--faint)">Nessun esercizio definito</div>' : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+// Quick "Log" from today widget: opens log modal pre-filled with today's day
+function quickLog(athId, progId, wi, di) {
+  UI.athId = athId;
+  openModalLog(progId, wi, di);
+}
+
+// ════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════
+function renderDash() {
+  renderTodayWidget();
+
+  // Alerts
+  const urgents = DB.programs.filter(p => { const d = daysTo(p.contestDate); return d !== null && d >= 0 && d <= 7; });
+  document.getElementById('dash-alerts').innerHTML = urgents.map(p => {
+    const d = daysTo(p.contestDate); const a = getAth(p.athleteId);
+    return `<div class="alert-bar ${d <= 2 ? 'alert-r' : 'alert-y'}">⚠️ <b>${d === 0 ? 'OGGI' : 'Fra ' + d + ' giorno' + (d === 1 ? '' : 'i')}: gara/test</b> — ${esc(p.name)}${a ? ' (' + esc(a.name) + ')' : ''} · ${fmtDate(p.contestDate)}</div>`;
+  }).join('');
+
+  // Stats
+  const now = new Date(); const m = now.getMonth(), y = now.getFullYear();
+  const sessM = DB.workouts.filter(w => { const d = new Date(w.date); return d.getMonth() === m && d.getFullYear() === y; }).length;
+  const activeP = DB.programs.filter(p => curWeekIdx(p) >= 0).length;
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-lbl">Atleti</div><div class="stat-val" style="color:var(--y)">${DB.athletes.length}</div><div class="stat-sub">nel roster</div></div>
+    <div class="stat-card"><div class="stat-lbl">Programmi attivi</div><div class="stat-val" style="color:var(--g)">${activeP}</div><div class="stat-sub">in corso</div></div>
+    <div class="stat-card"><div class="stat-lbl">Allenamenti</div><div class="stat-val" style="color:var(--b)">${DB.workouts.length}</div><div class="stat-sub">totali</div></div>
+    <div class="stat-card"><div class="stat-lbl">Questo mese</div><div class="stat-val" style="color:var(--a)">${sessM}</div><div class="stat-sub">sessioni</div></div>`;
+
+  // Roster
+  const rEl = document.getElementById('dash-roster');
+  if (!DB.athletes.length) {
+    rEl.innerHTML = '<div class="empty" style="padding:20px"><p>Nessun atleta ancora</p><button class="btn btn-y btn-sm" onclick="openModalAth()">+ Aggiungi atleta</button></div>';
+  } else {
+    rEl.innerHTML = DB.athletes.map(a => {
+      const sq = a.squat || bestMax(a.id, 'squat') || 0;
+      const bp = a.bench || bestMax(a.id, 'bench') || 0;
+      const dl = a.deadlift || bestMax(a.id, 'deadlift') || 0;
+      const tot = sq + bp + dl;
+      const wScore = wilks2020(a.bw, tot, a.sex === 'F');
+      const iScore = ipfGL(a.bw, tot, a.sex === 'F');
+      const prog = activeProg(a.id); const wi = prog ? curWeekIdx(prog) : -1;
+      return `<div class="ath-row" onclick="openAth('${a.id}')">
+        <div class="ath-av" style="background:${a.color}22;color:${a.color}">${ini(a.name)}</div>
+        <div class="ath-info">
+          <div class="ath-name-big">${esc(a.name)}</div>
+          <div class="ath-meta">${[a.category, a.federation].filter(Boolean).join(' · ')}${prog && wi >= 0 ? ' · <span style="color:var(--y)">' + esc(prog.name) + ' Sett. ' + (wi + 1) + '</span>' : ''}</div>
+        </div>
+        <div class="ath-scores">
+          ${tot ? `<div class="ath-score"><div class="v">${tot}</div><div class="l">Totale</div></div>` : ''}
+          ${wScore ? `<div class="ath-score"><div class="v" style="color:var(--y)">${wScore}</div><div class="l">Wilks</div></div>` : ''}
+          ${iScore ? `<div class="ath-score"><div class="v" style="color:var(--g)">${iScore}</div><div class="l">IPF GL</div></div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Active programs
+  const pEl = document.getElementById('dash-progs');
+  const ap = DB.programs.filter(p => curWeekIdx(p) >= 0);
+  if (!ap.length) {
+    pEl.innerHTML = '<div style="color:var(--dim);font-size:12px;padding:12px 0">Nessun programma in corso</div>';
+  } else {
+    pEl.innerHTML = ap.map(p => {
+      const a = getAth(p.athleteId); const wi = curWeekIdx(p); const tot = p.wd?.length || 0;
+      const pct = tot ? Math.round(wi / tot * 100) : 0;
+      return `<div style="padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openAth('${p.athleteId}')">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          ${a ? `<div class="sb-av" style="background:${a.color}22;color:${a.color}">${ini(a.name)}</div>` : ''}
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:500;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div>
+            <div style="font-size:10px;color:var(--sub)">${a ? a.name + ' · ' : ''}<span style="color:var(--y)">Sett. ${wi + 1} / ${tot}</span></div>
+          </div>
+        </div>
+        <div class="pc-pbar"><div class="pc-pbar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  renderComparisonTable();
+}
+
+function renderComparisonTable() {
+  const el = document.getElementById('dash-comparison');
+  if (!el) return;
+  if (!DB.athletes.length) {
+    el.innerHTML = '<div style="color:var(--dim);font-size:12px;padding:8px 0">Nessun atleta da confrontare.</div>';
+    return;
+  }
+  const sortBy = document.getElementById('cmp-sort')?.value || 'total';
+  const rows = DB.athletes.map(a => {
+    const sq = a.squat || bestMax(a.id, 'squat') || 0;
+    const bp = a.bench || bestMax(a.id, 'bench') || 0;
+    const dl = a.deadlift || bestMax(a.id, 'deadlift') || 0;
+    const tot = sq + bp + dl;
+    const isFem = a.sex === 'F';
+    const w = wilks2020(a.bw, tot, isFem);
+    const i = ipfGL(a.bw, tot, isFem);
+    return { a, sq, bp, dl, tot, w, i };
+  });
+  rows.sort((x, y) => {
+    if (sortBy === 'name') return x.a.name.localeCompare(y.a.name);
+    if (sortBy === 'wilks') return (y.w || 0) - (x.w || 0);
+    if (sortBy === 'ipf') return (y.i || 0) - (x.i || 0);
+    return (y.tot || 0) - (x.tot || 0);
+  });
+  el.innerHTML = `<div style="overflow-x:auto">
+  <table style="width:100%;border-collapse:collapse;font-size:12px">
+    <thead><tr style="border-bottom:1px solid var(--border)">
+      <th style="text-align:left;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">Atleta</th>
+      <th style="text-align:right;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">Squat</th>
+      <th style="text-align:right;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">Bench</th>
+      <th style="text-align:right;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">Deadlift</th>
+      <th style="text-align:right;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">Totale</th>
+      <th style="text-align:right;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">Wilks</th>
+      <th style="text-align:right;padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);font-weight:700">IPF GL</th>
+    </tr></thead>
+    <tbody>
+      ${rows.map(r => `<tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="openAth('${r.a.id}')" onmouseover="this.style.background='var(--c2)'" onmouseout="this.style.background=''">
+        <td style="padding:7px 8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="sb-av" style="background:${r.a.color}22;color:${r.a.color}">${ini(r.a.name)}</div>
+            <span style="font-weight:500">${esc(r.a.name)}</span>
+          </div>
+        </td>
+        <td style="text-align:right;padding:7px 8px;font-family:'JetBrains Mono',monospace">${r.sq || '—'}</td>
+        <td style="text-align:right;padding:7px 8px;font-family:'JetBrains Mono',monospace">${r.bp || '—'}</td>
+        <td style="text-align:right;padding:7px 8px;font-family:'JetBrains Mono',monospace">${r.dl || '—'}</td>
+        <td style="text-align:right;padding:7px 8px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px">${r.tot || '—'}</td>
+        <td style="text-align:right;padding:7px 8px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;color:var(--y)">${r.w || '—'}</td>
+        <td style="text-align:right;padding:7px 8px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;color:var(--g)">${r.i || '—'}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════
+// ANALYTICS: weekly load + progression
+// ════════════════════════════════════════════════
+function isoWeekKey(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  // Move to Monday of that week
+  const day = (d.getDay() + 6) % 7; // Mon=0..Sun=6
+  d.setDate(d.getDate() - day);
+  return d.toISOString().slice(0, 10); // Monday date as key
+}
+function weeklyLoad(athId, weeksBack = 6) {
+  const workouts = DB.workouts.filter(w => w.athleteId === athId);
+  const byWeek = {};
+  workouts.forEach(w => {
+    const key = isoWeekKey(w.date);
+    if (!byWeek[key]) byWeek[key] = { volume: 0, rpeSum: 0, rpeCount: 0, sessions: 0 };
+    byWeek[key].sessions++;
+    (w.exs || []).forEach(ex => (ex.sets || []).forEach(st => {
+      byWeek[key].volume += (st.kg || 0) * (st.reps || 0);
+      if (st.rpe) { byWeek[key].rpeSum += st.rpe; byWeek[key].rpeCount++; }
+    }));
+  });
+  const keys = Object.keys(byWeek).sort();
+  const lastKeys = keys.slice(-weeksBack);
+  return lastKeys.map(k => ({
+    weekStart: k,
+    volume: Math.round(byWeek[k].volume),
+    avgRpe: byWeek[k].rpeCount ? Math.round(byWeek[k].rpeSum / byWeek[k].rpeCount * 10) / 10 : null,
+    sessions: byWeek[k].sessions
+  }));
+}
+
+// Build a chronological progression series for SQ/BP/DL from prHistory,
+// seeded with the athlete's earliest known max so the line starts somewhere sensible.
+function progressionSeries(a) {
+  const hist = a.prHistory || [];
+  const lifts = ['squat','bench','deadlift'];
+  const series = {};
+  lifts.forEach(l => {
+    const pts = hist.filter(h => h.lift === l).sort((x, y) => x.date.localeCompare(y.date));
+    series[l] = pts.map(p => ({ date: p.date, kg: p.kg, isCompetition: p.isCompetition || false }));
+    const cur = a[l] || 0;
+    const lastVal = series[l].length ? series[l][series[l].length - 1].kg : 0;
+    if (cur > lastVal) {
+      series[l].push({ date: new Date().toISOString().slice(0,10), kg: cur, isCompetition: false });
+    }
+  });
+  return series;
+}
+
+function starPoints(cx, cy, outerR, innerR, points) {
+  let str = '';
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (Math.PI / points) * i - Math.PI / 2;
+    str += (i === 0 ? '' : ',') + (cx + r * Math.cos(angle)).toFixed(1) + ',' + (cy + r * Math.sin(angle)).toFixed(1);
+  }
+  return str;
+}
+
+function buildProgressionChart(a) {
+  const series = progressionSeries(a);
+  const allDates = new Set();
+  ['squat','bench','deadlift'].forEach(l => series[l].forEach(p => allDates.add(p.date)));
+  const dates = [...allDates].sort();
+  if (dates.length < 2) return null; // not enough data to plot a trend
+
+  const W = 640, H = 200, padL = 36, padR = 12, padT = 16, padB = 28;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  let maxVal = 0, minVal = Infinity;
+  ['squat','bench','deadlift'].forEach(l => series[l].forEach(p => { if (p.kg > maxVal) maxVal = p.kg; if (p.kg < minVal) minVal = p.kg; }));
+  if (!isFinite(minVal)) minVal = 0;
+  const range = Math.max(maxVal - minVal, 10);
+  maxVal += range * 0.1; minVal = Math.max(0, minVal - range * 0.1);
+
+  const xPos = date => padL + (dates.indexOf(date) / (dates.length - 1)) * plotW;
+  const yPos = kg => padT + plotH - ((kg - minVal) / (maxVal - minVal)) * plotH;
+
+  const colors = { squat: '#5C8DF6', bench: '#F5A623', deadlift: '#FF5050' };
+  const labels = { squat: 'Squat', bench: 'Bench', deadlift: 'Deadlift' };
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" preserveAspectRatio="xMidYMid meet">`;
+  // Grid lines
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + plotH * (i / 4);
+    const val = Math.round(maxVal - (maxVal - minVal) * (i / 4));
+    svg += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`;
+    svg += `<text x="4" y="${y+3}" font-size="9" fill="var(--dim)" font-family="JetBrains Mono, monospace">${val}</text>`;
+  }
+  // Lines
+  ['squat','bench','deadlift'].forEach(l => {
+    const pts = series[l];
+    if (pts.length < 2) return;
+    const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xPos(p.date).toFixed(1)} ${yPos(p.kg).toFixed(1)}`).join(' ');
+    svg += `<path d="${path}" fill="none" stroke="${colors[l]}" stroke-width="2"/>`;
+    pts.forEach(p => {
+      const cx = xPos(p.date).toFixed(1);
+      const cy = yPos(p.kg).toFixed(1);
+      if (p.isCompetition) {
+        // Star marker for competition PRs
+        svg += `<polygon points="${starPoints(parseFloat(cx), parseFloat(cy), 6, 3, 5)}" fill="${colors[l]}" stroke="white" stroke-width=".5"/>`;
+      } else {
+        svg += `<circle cx="${cx}" cy="${cy}" r="3" fill="${colors[l]}"/>`;
+      }
+    });
+  });
+  // X-axis labels (first and last date)
+  svg += `<text x="${padL}" y="${H-8}" font-size="9" fill="var(--dim)" font-family="JetBrains Mono, monospace">${fmtDate(dates[0])}</text>`;
+  svg += `<text x="${W-padR}" y="${H-8}" font-size="9" fill="var(--dim)" font-family="JetBrains Mono, monospace" text-anchor="end">${fmtDate(dates[dates.length-1])}</text>`;
+  svg += `</svg>`;
+
+  const legend = ['squat','bench','deadlift'].map(l =>
+    `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:11px;color:var(--sub)"><span style="width:9px;height:9px;border-radius:50%;background:${colors[l]};display:inline-block"></span>${labels[l]}</span>`
+  ).join('') + `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--sub)">★ PR da gara</span>`;
+
+  return `<div style="margin-bottom:6px">${legend}</div>${svg}`;
+}
+
+function buildWeeklyLoadWidget(athId) {
+  const data = weeklyLoad(athId, 6);
+  if (!data.length) return '';
+  const maxVol = Math.max(...data.map(d => d.volume), 1);
+  return `<div style="display:flex;gap:6px;align-items:flex-end;height:90px;margin-bottom:6px">
+    ${data.map(d => {
+      const h = Math.max(4, Math.round(d.volume / maxVol * 76));
+      const col = !d.avgRpe ? 'var(--c3)' : d.avgRpe <= 6 ? 'var(--g)' : d.avgRpe <= 7.5 ? 'var(--a)' : 'var(--r)';
+      return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+        <div style="font-size:9px;color:var(--dim);margin-bottom:3px;font-family:'JetBrains Mono',monospace">${d.avgRpe ? 'RPE ' + d.avgRpe : ''}</div>
+        <div style="width:100%;border-radius:3px 3px 0 0;background:${col};opacity:.85;height:${h}px"
+          title="Vol: ${d.volume.toLocaleString('it')}kg${d.avgRpe ? ' · RPE: ' + d.avgRpe : ''} · ${d.sessions} sess."></div>
+      </div>`;
+    }).join('')}
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:8px">
+    ${data.map(d => `<div style="flex:1;text-align:center;font-size:9px;color:var(--faint)">${fmtDate(d.weekStart).split(' ').slice(0,2).join(' ')}</div>`).join('')}
+  </div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11px">
+    <span style="color:var(--sub)">Vol. totale: <b style="color:var(--text)">${data.reduce((s,d)=>s+d.volume,0).toLocaleString('it')} kg</b></span>
+    <span style="color:var(--sub)">Sessioni: <b style="color:var(--text)">${data.reduce((s,d)=>s+d.sessions,0)}</b></span>
+    ${data.some(d=>d.avgRpe) ? `<span style="color:var(--sub)">RPE medio: <b style="color:var(--text)">${(data.filter(d=>d.avgRpe).reduce((s,d)=>s+d.avgRpe,0)/data.filter(d=>d.avgRpe).length).toFixed(1)}</b></span>` : ''}
+  </div>
+  <div style="font-size:10px;color:var(--faint);margin-top:5px">Barre = volume · colore = RPE medio · ultime 6 settimane</div>`;
+}
+
+// ════════════════════════════════════════════════
+// ATHLETE DETAIL
+// ════════════════════════════════════════════════
+function renderAthDetail(athId) {
+  const a = getAth(athId); if (!a) return;
+  const sq = a.squat || bestMax(athId, 'squat') || 0;
+  const bp = a.bench || bestMax(athId, 'bench') || 0;
+  const dl = a.deadlift || bestMax(athId, 'deadlift') || 0;
+  const tot = sq + bp + dl;
+  const isFem = a.sex === 'F';
+  const wScore = wilks2020(a.bw, tot, isFem);
+  const iScore = ipfGL(a.bw, tot, isFem);
+  const prog = activeProg(athId);
+  const wi = prog ? curWeekIdx(prog) : -1;
+  const recent = [...DB.workouts].filter(w => w.athleteId === athId).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+
+  let html = `<div class="ath-detail-top">
+    <div class="ath-detail-av" style="background:${a.color}22;color:${a.color}">${ini(a.name)}</div>
+    <div style="flex:1">
+      <div class="ath-detail-name">${esc(a.name)}</div>
+      <div class="ath-detail-sub">${[a.category, a.federation, a.bw ? a.bw + ' kg' : null, a.email].filter(Boolean).join(' · ')}</div>
+      <div class="maxes-row">
+        ${['squat','bench','deadlift'].map(lift => {
+          const val = lift === 'squat' ? sq : lift === 'bench' ? bp : dl;
+          const lbl = lift === 'squat' ? 'Squat' : lift === 'bench' ? 'Bench' : 'Deadlift';
+          const lastPR = (a.prHistory || []).filter(h => h.lift === lift).sort((x,y) => y.date.localeCompare(x.date))[0];
+          const isComp = lastPR?.isCompetition;
+          return `<div class="max-pill"><div class="mp-lift">${lbl}${isComp ? ' <span class="pr-comp">🏆 gara</span>' : ''}</div><div class="mp-kg">${val || '—'}</div>${val ? '<div class="mp-u">kg</div>' : ''}</div>`;
+        }).join('')}
+        ${tot ? `<div class="max-pill tot"><div class="mp-lift">Totale</div><div class="mp-kg">${tot}</div><div class="mp-u">kg</div></div>` : ''}
+      </div>
+      ${wScore || iScore ? `<div class="scores-row">
+        ${wScore ? `<div class="score-pill"><div class="sp-lbl">Wilks 2020</div><div class="sp-val">${wScore}</div></div>` : ''}
+        ${iScore ? `<div class="score-pill"><div class="sp-lbl">IPF GL Points</div><div class="sp-val">${iScore}</div></div>` : ''}
+        ${wScore ? `<div class="score-pill"><div class="sp-lbl">Livello</div><div class="sp-val" style="font-size:13px;padding-top:2px">${classifyWilks(wScore)}</div></div>` : ''}
+      </div>` : ''}
+    </div>
+  </div>`;
+
+  // ── PROGRESSIONE MASSIMALI ──
+  const chart = buildProgressionChart(a);
+  const loadWidget = buildWeeklyLoadWidget(athId);
+  if (chart || loadWidget) {
+    html += `<div style="display:grid;grid-template-columns:${chart && loadWidget ? '1.4fr 1fr' : '1fr'};gap:14px;margin-top:18px">`;
+    if (chart) html += `<div class="card"><div class="card-h">Progressione massimali</div>${chart}</div>`;
+    if (loadWidget) html += `<div class="card"><div class="card-h">Carico settimanale</div>${loadWidget}</div>`;
+    html += `</div>`;
+  }
+
+  // ── PROGRAMMA ATTIVO ──
+  html += `<div class="sec-div">Programma attivo</div>`;
+  if (!prog) {
+    html += `<div style="color:var(--dim);font-size:12px">Nessun programma assegnato. <button class="btn btn-g btn-xs" onclick="openModalProg('${athId}')">+ Crea programma</button></div>`;
+  } else {
+    const totalWks = prog.wd?.length || 0;
+    const pct = totalWks && wi >= 0 ? Math.round(wi / totalWks * 100) : 0;
+    const stLbl = wi === -1 ? 'Non iniziato' : wi === -2 ? 'Completato' : 'In corso';
+    const stClr = wi === -1 ? 'var(--b)' : wi === -2 ? 'var(--dim)' : 'var(--g)';
+    const dContest = daysTo(prog.contestDate);
+    html += `<div class="pp-wrap">
+      <div class="pp-head">
+        <div>
+          <div class="pp-name">${esc(prog.name)}</div>
+          <div class="pp-meta">${prog.focus || ''}${prog.contestDate ? ' · Gara: ' + fmtDate(prog.contestDate) : ''}${dContest !== null && dContest >= 0 && dContest <= 7 ? ` <span style="color:var(--a);font-weight:700">⚠ fra ${dContest}gg</span>` : ''}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="pp-status" style="background:${stClr}22;color:${stClr}">${stLbl}${wi >= 0 ? ' · Sett. ' + (wi + 1) + '/' + totalWks : ''}</span>
+          <div style="display:flex;gap:5px">
+            ${wi >= 0 && prog.startDate ? `
+            <button class="btn btn-g btn-xs" onclick="shiftProgramStart('${prog.id}', 7)" title="L'atleta è indietro di una settimana">⏪ Slitta</button>
+            <button class="btn btn-g btn-xs" onclick="shiftProgramStart('${prog.id}', -7)" title="L'atleta è avanti di una settimana">⏩ Anticipa</button>
+            ` : ''}
+            <button class="btn btn-g btn-xs" onclick="downloadProgramPDF('${prog.id}')">📄 PDF</button>
+            <button class="btn btn-g btn-xs" onclick="emailProgramToAthlete('${prog.id}')">✉ Invia all'atleta</button>
+          </div>
+        </div>
+      </div>
+      ${wi >= 0 ? `<div class="pp-bar-row">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:4px"><span>Settimana ${wi + 1} di ${totalWks}</span><span>${pct}%</span></div>
+        <div class="pp-bar"><div class="pp-bar-fill" style="width:${pct}%"></div></div>
+      </div>` : ''}
+      <div class="pp-weeks-strip">
+        ${(prog.wd || []).map((wk, wki) => {
+          const isPast = wi >= 0 && wki < wi;
+          const isCur = wki === wi;
+          return `<div class="pp-wk${isCur ? ' cur' : isPast ? ' past' : ''}" onclick="openWeekDetail('${prog.id}',${wki})" title="${esc(wk.lbl)}">
+            <div class="pp-wk-lbl">${esc(wk.lbl || 'Sett. ' + (wki + 1))}</div>
+            ${(wk.days || []).map(d => `<span class="pp-day-tag">${esc(d.lbl || 'Giorno')}</span>`).join('')}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+    // Current week workout table
+    if (wi >= 0) {
+      const wk = prog.wd[wi];
+      html += buildWorkoutTable(wk, a, prog.exRefOverrides);
+    }
+  }
+
+  // ── STORICO ──
+  html += `<div class="sec-div" style="margin-top:22px">Storico allenamenti recenti</div>`;
+  if (!recent.length) {
+    html += `<div style="color:var(--dim);font-size:12px">Nessun allenamento registrato.</div>`;
+  } else {
+    html += recent.map(w => {
+      const exHtml = (w.exs || []).map(ex => {
+        const top = (ex.sets || []).filter(s => s.kg || s.reps).slice(0, 3);
+        const bestRM = top.reduce((b, s) => { const rm = e1rm(s.kg, s.reps) || 0; return rm > b ? rm : b; }, 0);
+        return `<div class="hist-ex-row">
+          <div class="hist-ex-name">${esc(ex.name)}</div>
+          <div class="hist-ex-sets">${top.map(s => `${s.sets||1}×${s.reps}@${s.kg}kg`).join(' · ')}</div>
+          ${bestRM ? `<div class="hist-1rm">1RM ${bestRM}kg</div>` : ''}
+        </div>`;
+      }).join('');
+      return `<div class="hist-item">
+        <div class="hist-date-lbl">${fmtDate(w.date)}${w.isCompetition ? ' <span class="pr-comp">🏆 GARA</span>' : ''}${w.notes ? ' · ' + esc(w.notes) : ''}</div>
+        ${exHtml}
+      </div>`;
+    }).join('');
+  }
+
+  // ── NOTE COACH ──
+  if (a.notes) {
+    html += `<div class="sec-div" style="margin-top:22px">Note coach</div>`;
+    html += `<div style="font-size:12px;color:var(--sub);line-height:1.6;background:var(--c2);border-radius:var(--rad);padding:10px 14px;border:1px solid var(--border)">${esc(a.notes)}</div>`;
+  }
+
+  document.getElementById('ath-page').innerHTML = html;
+}
+
+function classifyWilks(w) {
+  if (w >= 500) return 'Elite';
+  if (w >= 400) return 'Avanzato';
+  if (w >= 300) return 'Intermedio';
+  if (w >= 200) return 'Principiante';
+  return 'Novizio';
+}
+
+function buildWorkoutTable(wk, a, exRefOverrides) {
+  if (!wk?.days?.length) return '';
+  const getRef = name => resolveExerciseRef(a, name, exRefOverrides);
+
+  let html = `<div class="wk-detail-wrap" style="margin-bottom:14px">`;
+  wk.days.forEach((day, di) => {
+    const { ir: dayIR, vol: dayVol } = irForDay(day, a, exRefOverrides);
+    html += `<div class="wk-day-block">
+      <div class="wk-day-head" onclick="toggleDayBody('wkday-${di}')">
+        <span class="badge" style="background:var(--yd2);color:var(--y);flex-shrink:0">Questa settimana</span>
+        <div class="wk-day-title">${esc(day.lbl || 'Giorno ' + (di + 1))}</div>
+        ${dayIR ? `<span style="font-size:11px;font-weight:700;color:${irColor(dayIR)};flex-shrink:0">IR ${dayIR}%</span>` : ''}
+        ${dayVol ? `<span style="font-size:10px;color:var(--sub);flex-shrink:0">${dayVol.toLocaleString('it')}kg vol.</span>` : ''}
+        ${day.video ? `<a href="${esc(day.video)}" target="_blank" class="btn btn-g btn-xs" onclick="event.stopPropagation()">▶ Video</a>` : ''}
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div id="wkday-${di}" class="wk-day-body">
+        <div class="ex-table-row head" style="grid-template-columns:1fr repeat(5,70px)">
+          <div class="ex-col-h" style="text-align:left">Esercizio</div>
+          <div class="ex-col-h">S × R × Kg</div>
+          <div class="ex-col-h">RPE</div>
+          <div class="ex-col-h">IR</div>
+          <div class="ex-col-h">1RM est.</div>
+          <div class="ex-col-h">% max</div>
+        </div>`;
+
+    let prevSsId = null;
+    (day.exs || []).forEach((ex, exi) => {
+      const ref = getRef(ex.name);
+      const ssId = ex.supersetId || null;
+      const isNewSS = ssId && ssId !== prevSsId;
+      const isFund = ex.isFundamental !== false;
+
+      if (isNewSS) {
+        html += `<div style="font-size:9px;font-weight:700;color:var(--p);letter-spacing:.5px;padding:4px 16px 0;text-transform:uppercase">⛓ Superserie</div>`;
+      }
+      prevSsId = ssId;
+
+      const setsHTML = (ex.sets || []).map(st => {
+        const kg = kgFromPct(ref, st.p);
+        return `<div class="ex-set-line">${st.s||1}×${st.r}${kg ? '<span style="color:var(--y)">@' + kg + 'kg</span>' : ''}</div>`;
+      }).join('');
+      const rpeHTML = (ex.sets || []).map(st =>
+        st.rpe ? `<span class="rpe-tag ${rpeClass(st.rpe)}">RPE ${st.rpe}</span>` : '<span style="color:var(--faint);font-size:10px">—</span>'
+      ).join('<br>');
+      const irEx = irForExercise(ex);
+      const best1rm = (ex.sets || []).reduce((b, st) => { const kg = kgFromPct(ref, st.p) || 0; const rm = e1rm(kg, st.r) || 0; return rm > b ? rm : b; }, 0);
+      const bestPct = ref ? (ex.sets || []).reduce((b, st) => { const kg = kgFromPct(ref, st.p) || 0; const p = pctOf(kg, ref) || 0; return p > b ? p : b; }, 0) : 0;
+
+      html += `<div class="ex-table-row" style="grid-template-columns:1fr repeat(5,70px);${ssId ? 'border-left:3px solid var(--p);' : ''}">
+        <div class="ex-name">
+          ${!isFund ? '<span style="font-size:9px;color:var(--sub);font-weight:600;margin-right:4px">ACC.</span>' : ''}
+          ${esc(ex.name)}${ex.sets[0]?.note ? ` <span style="font-size:10px;color:var(--a)">${esc(ex.sets[0].note)}</span>` : ''}
+        </div>
+        <div class="ex-sets-stack">${setsHTML}</div>
+        <div class="ex-sets-stack" style="align-items:center">${rpeHTML}</div>
+        <div style="text-align:center;font-size:12px;font-weight:700;color:${irColor(irEx)}">${irEx ? irEx + '%' : '—'}</div>
+        <div class="ex-1rm">${best1rm ? best1rm + ' kg' : '—'}</div>
+        <div class="ex-pct">${bestPct ? bestPct + '%' : '—'}</div>
+      </div>`;
+    });
+
+    // Day IR summary row
+    if (dayIR || dayVol) {
+      html += `<div style="display:flex;gap:12px;padding:6px 16px;background:var(--c3);border-top:1px solid var(--border);font-size:11px">
+        <span style="color:var(--sub)">Totale giorno:</span>
+        ${dayIR ? `<span style="font-weight:700;color:${irColor(dayIR)}">IR ${dayIR}% — ${irLabel(dayIR)}</span>` : ''}
+        ${dayVol ? `<span style="color:var(--sub)">Volume: ${dayVol.toLocaleString('it')} kg</span>` : ''}
+      </div>`;
+    }
+
+    html += `</div></div>`;
+  });
+  return html + '</div>';
+}
+
+function toggleDayBody(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? '' : 'none';
+}
+
+// ════════════════════════════════════════════════
+// PROGRAMS VIEW
+// ════════════════════════════════════════════════
+function renderProgs() {
+  const urgents = DB.programs.filter(p => { const d = daysTo(p.contestDate); return d !== null && d >= 0 && d <= 7; });
+  document.getElementById('prog-alerts').innerHTML = urgents.map(p => {
+    const d = daysTo(p.contestDate); const a = getAth(p.athleteId);
+    return `<div class="alert-bar ${d <= 2 ? 'alert-r' : 'alert-y'}">⚠️ <b>${d === 0 ? 'OGGI' : 'Fra ' + d + ' giorno' + (d === 1 ? '' : 'i')}: gara/test</b> — ${esc(p.name)}${a ? ' (' + esc(a.name) + ')' : ''} · ${fmtDate(p.contestDate)}</div>`;
+  }).join('');
+
+  const el = document.getElementById('prog-list');
+  if (!DB.programs.length) {
+    el.innerHTML = `<div class="empty"><svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><p>Nessun programma ancora</p><button class="btn btn-y" onclick="openModalProg()">Crea il primo programma</button></div>`;
+    return;
+  }
+  el.innerHTML = DB.programs.map(p => {
+    const a = getAth(p.athleteId);
+    const wi = curWeekIdx(p); const tot = p.wd?.length || 0;
+    const pct = tot && wi >= 0 ? Math.round(wi / tot * 100) : wi === -2 ? 100 : 0;
+    const stLbl = wi === -1 ? 'Programmato' : wi === -2 ? 'Completato' : 'In corso';
+    const stClr = wi === -1 ? 'var(--b)' : wi === -2 ? 'var(--dim)' : 'var(--g)';
+    const tplId = p.sourceTpl; const tpl = tplId ? TPL[tplId] : null;
+    const dContest = daysTo(p.contestDate); const warn = dContest !== null && dContest >= 0 && dContest <= 7;
+    return `<div class="prog-card${warn ? ' warn' : ''}">
+      <div class="pc-head">
+        ${a ? `<div class="pc-av" style="background:${a.color}22;color:${a.color}">${ini(a.name)}</div>` : '<div style="width:36px"></div>'}
+        <div class="pc-info">
+          <div class="pc-name">${esc(p.name)}</div>
+          <div class="pc-sub">${a ? a.name + ' · ' : ''}${[p.weeks ? p.weeks + ' sett.' : null, p.freq ? p.freq + '×/sett.' : null, p.focus].filter(Boolean).join(' · ')}</div>
+          <div class="pc-badges">
+            <span class="badge" style="background:${stClr}22;color:${stClr}">${stLbl}</span>
+            ${tpl ? `<span class="badge" style="background:${tpl.colorDim};color:${tpl.color}">${tpl.name}</span>` : ''}
+            ${p.startDate ? `<span class="badge" style="background:var(--c3);color:var(--sub)">Inizio ${fmtDate(p.startDate)}</span>` : ''}
+            ${p.contestDate ? `<span class="badge" style="background:${warn ? 'var(--ad)' : 'var(--c3)'};color:${warn ? 'var(--a)' : 'var(--sub)'}">Gara ${fmtDate(p.contestDate)}${warn ? ' ⚠' : ''}</span>` : ''}
+          </div>
+        </div>
+        <div class="pc-actions">
+          ${wi >= 0 && p.startDate ? `
+          <div class="ib" onclick="shiftProgramStart('${p.id}', 7)" title="Slitta di 1 settimana (l'atleta è indietro)">⏪</div>
+          <div class="ib" onclick="shiftProgramStart('${p.id}', -7)" title="Anticipa di 1 settimana (l'atleta è avanti)">⏩</div>
+          ` : ''}
+          <div class="ib" onclick="openDuplicateProgModal('${p.id}')" title="Duplica programma"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+          <div class="ib" onclick="openModalProg(null,'${p.id}')" title="Modifica"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+          <div class="ib del" onclick="deleteProg('${p.id}')" title="Elimina"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+        </div>
+      </div>
+      ${wi >= 0 ? `<div class="pc-pbar-row"><div class="pc-pbar"><div class="pc-pbar-fill" style="width:${pct}%"></div></div><div class="pc-pbar-lbl">Sett. ${wi + 1} / ${tot} — ${pct}%</div></div>` : ''}
+      ${tot ? `<div class="ws-wrap">${buildWeekStrip(p, wi)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function buildWeekStrip(prog, curWi) {
+  const a = getAth(prog.athleteId);
+  const getRef = name => resolveExerciseRef(a, name, prog.exRefOverrides);
+  return (prog.wd || []).map((wk, wi) => {
+    const isCur = wi === curWi;
+    return `<div class="ws-row${isCur ? ' cur' : ''}" onclick="openWeekDetail('${prog.id}',${wi})">
+      <div class="ws-wlbl">${esc(wk.lbl || 'Sett. ' + (wi + 1))}</div>
+      <div class="ws-days">${(wk.days || []).map(day => {
+        const tip = (day.exs || []).map(ex => {
+          const ref = getRef(ex.name);
+          return ex.name + ': ' + (ex.sets || []).slice(0, 2).map(st => {
+            const kg = kgFromPct(ref, st.p);
+            return `${st.s||1}×${st.r}${kg ? '@' + kg + 'kg' : st.p ? '@' + st.p + '%' : ''}`;
+          }).join(',');
+        }).join(' | ');
+        return `<span class="ws-day-chip" title="${esc(tip)}">${esc(day.lbl || 'Giorno')}</span>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// WEEK DETAIL MODAL
+// ════════════════════════════════════════════════
+function openWeekDetail(progId, weekIdx) {
+  const prog = getProg(progId); if (!prog) return;
+  const wk = prog.wd?.[weekIdx]; if (!wk) return;
+  const a = getAth(prog.athleteId);
+  const getRef = name => resolveExerciseRef(a, name, prog.exRefOverrides);
+
+  document.getElementById('modal-wk-title').textContent = (wk.lbl || 'Settimana ' + (weekIdx + 1)) + ' — ' + prog.name;
+  document.getElementById('modal-wk-body').innerHTML = (wk.days || []).map(day => {
+    return `<div style="margin-bottom:16px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:800;color:var(--y);letter-spacing:.4px;margin-bottom:8px;text-transform:uppercase">${esc(day.lbl || 'Giorno')}</div>
+      ${day.note ? `<div style="font-size:11px;color:var(--sub);padding:5px 9px;background:var(--c2);border-radius:var(--rad);margin-bottom:7px">${esc(day.note)}</div>` : ''}
+      ${day.video ? `<div style="margin-bottom:7px"><a href="${esc(day.video)}" target="_blank" class="btn btn-g btn-sm">▶ Video</a></div>` : ''}
+      ${(day.exs || []).map(ex => {
+        const ref = getRef(ex.name);
+        return `<div style="background:var(--c2);border:1px solid var(--border);border-radius:var(--rad);padding:9px 12px;margin-bottom:6px">
+          <div style="font-weight:500;font-size:12.5px;margin-bottom:7px">${esc(ex.name)}</div>
+          <div style="display:grid;grid-template-columns:22px 46px 46px 56px 68px 1fr;gap:5px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);margin-bottom:3px">
+            <div>#</div><div style="text-align:center">Ser.</div><div style="text-align:center">Rip.</div><div style="text-align:center">%</div><div style="text-align:center">Kg calc.</div><div>Note</div>
+          </div>
+          ${(ex.sets || []).map((st, i) => {
+            const kg = kgFromPct(ref, st.p);
+            return `<div style="display:grid;grid-template-columns:22px 46px 46px 56px 68px 1fr;gap:5px;align-items:center;padding:3px 0;border-top:1px solid var(--border)">
+              <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;color:var(--faint)">${i+1}</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:11px;text-align:center">${st.s||1}</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:11px;text-align:center">${st.r}</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub);text-align:center">${st.p ? st.p + '%' : '—'}</div>
+              <div style="font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:800;color:${kg ? 'var(--y)' : 'var(--faint)'};text-align:center">${kg ? kg + ' kg' : '—'}</div>
+              <div style="font-size:10px;color:var(--sub)">${esc(st.note || '')}</div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+
+  document.getElementById('modal-wk-import').onclick = () => importWkAsLog(progId, weekIdx);
+  document.getElementById('modal-wk').classList.add('on');
+}
+
+// ════════════════════════════════════════════════
+// LOG MODAL
+// ════════════════════════════════════════════════
+let logFreeCount = 0;
+
+function openModalLog(progId, weekIdx, dayIdx) {
+  const athId = UI.athId;
+  document.getElementById('modal-log-title').textContent = 'Log allenamento' + (athId ? ' — ' + (getAth(athId)?.name || '') : '');
+  document.getElementById('l-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('lf-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('l-notes').value = '';
+  document.getElementById('lf-notes').value = '';
+  document.getElementById('lprog-exercises').innerHTML = '';
+  document.getElementById('lfree-exercises').innerHTML = '';
+  const compCheck = document.getElementById('l-is-comp');
+  if (compCheck) compCheck.checked = false;
+  logFreeCount = 0;
+  switchLogTab('lprog');
+
+  const prog = athId ? activeProg(athId) : null;
+  const wi = (weekIdx !== undefined && weekIdx >= 0) ? weekIdx : (prog ? curWeekIdx(prog) : -1);
+  const daySelEl = document.getElementById('lprog-day-sel');
+
+  if (prog && wi >= 0) {
+    const wk = prog.wd[wi];
+    daySelEl.innerHTML = `<div class="fg"><label class="fl">Giorno del programma</label>
+      <select class="fi" id="lprog-day-pick" onchange="fillLogDay('${prog.id}',${wi})">
+        <option value="">— seleziona giorno —</option>
+        ${(wk.days || []).map((d, i) => `<option value="${i}">${esc(d.lbl || 'Giorno ' + (i + 1))}</option>`).join('')}
+      </select></div>`;
+    if (dayIdx !== undefined && dayIdx >= 0) {
+      // Pre-select and fill the specific day (e.g. from quickLog)
+      const pick = document.getElementById('lprog-day-pick');
+      if (pick) pick.value = dayIdx;
+      fillLogDayInto(prog, wi, dayIdx, 'lprog-exercises');
+    } else if (weekIdx !== undefined) {
+      // Import all days of a specific week (from week detail modal)
+      const impWk = prog.wd[weekIdx];
+      if (impWk) {
+        (impWk.days || []).forEach((day, di) => fillLogDayInto(prog, weekIdx, di, 'lprog-exercises'));
+      }
+    }
+  } else {
+    daySelEl.innerHTML = '<div style="font-size:11px;color:var(--dim);padding:4px 0">Nessun programma attivo — usa il tab Libero.</div>';
+  }
+  document.getElementById('modal-log').classList.add('on');
+}
+
+function importWkAsLog(progId, weekIdx) {
+  closeModal('modal-wk');
+  const prog = getProg(progId);
+  if (prog) UI.athId = prog.athleteId || UI.athId;
+  openModalLog(progId, weekIdx);
+}
+
+function fillLogDay(progId, wi) {
+  const di = parseInt(document.getElementById('lprog-day-pick')?.value);
+  if (isNaN(di)) return;
+  document.getElementById('lprog-exercises').innerHTML = '';
+  fillLogDayInto(getProg(progId), wi, di, 'lprog-exercises');
+}
+
+function fillLogDayInto(prog, wi, di, containerId) {
+  const wk = prog?.wd?.[wi]; const day = wk?.days?.[di]; if (!day) return;
+  const a = getAth(prog.athleteId);
+  const getRef = name => resolveExerciseRef(a, name, prog.exRefOverrides);
+  const container = document.getElementById(containerId);
+  (day.exs || []).forEach(ex => {
+    const ref = getRef(ex.name);
+    logFreeCount++;
+    const id = 'lb-' + logFreeCount;
+    const div = document.createElement('div');
+    div.className = 'log-block'; div.id = id;
+    const setsHtml = (ex.sets || []).map((st, si) => {
+      const kg = kgFromPct(ref, st.p) || '';
+      return `<div class="log-row">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;color:var(--faint);text-align:center">${si+1}</div>
+        <input class="mini" type="number" value="${st.s||1}" min="1" placeholder="S">
+        <input class="mini" type="number" value="${st.r||''}" min="1" placeholder="R">
+        <input class="mini" type="number" value="${kg}" step="0.5" placeholder="Kg">
+        <input class="mini" type="number" min="1" max="10" step=".5" placeholder="RPE">
+        <div class="ib del" style="width:18px;height:18px" onclick="this.parentElement.remove()"><svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+      </div>`;
+    }).join('');
+    div.innerHTML = `<div style="display:flex;align-items:center;gap:7px;margin-bottom:7px">
+      <div style="font-weight:500;font-size:12.5px;flex:1">${esc(ex.name)}</div>
+      ${ref ? `<span style="font-size:10px;color:var(--y)">Max: ${ref}kg</span>` : ''}
+      <div class="ib del" onclick="document.getElementById('${id}').remove()"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    </div>
+    <div style="display:grid;grid-template-columns:20px 1fr 1fr 1fr 60px 18px;gap:4px;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);margin-bottom:3px">
+      <div>#</div><div style="text-align:center">S.</div><div style="text-align:center">R.</div><div style="text-align:center">Kg</div><div style="text-align:center">RPE</div><div></div>
+    </div>
+    <div id="${id}-sets">${setsHtml}</div>
+    <button class="btn btn-g btn-xs" onclick="addLogSet('${id}-sets')" style="margin-top:5px">+ serie</button>`;
+    container.appendChild(div);
+  });
+}
+
+function addLogFreeEx(containerId) {
+  logFreeCount++;
+  const id = 'lb-' + logFreeCount;
+  const div = document.createElement('div');
+  div.className = 'log-block'; div.id = id;
+  div.innerHTML = `<div style="display:flex;gap:7px;align-items:center;margin-bottom:7px">
+    <input class="fi" style="flex:1;font-size:13px" placeholder="Nome esercizio" id="${id}-name">
+    <div class="ib del" onclick="document.getElementById('${id}').remove()"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+  </div>
+  <div style="display:grid;grid-template-columns:20px 1fr 1fr 1fr 60px 18px;gap:4px;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);margin-bottom:3px">
+    <div>#</div><div style="text-align:center">S.</div><div style="text-align:center">R.</div><div style="text-align:center">Kg</div><div style="text-align:center">RPE</div><div></div>
+  </div>
+  <div id="${id}-sets"></div>
+  <button class="btn btn-g btn-xs" onclick="addLogSet('${id}-sets')" style="margin-top:5px">+ serie</button>`;
+  document.getElementById(containerId).appendChild(div);
+  addLogSet(id + '-sets');
+}
+
+function addLogSet(cid) {
+  const cont = document.getElementById(cid); if (!cont) return;
+  const idx = cont.children.length + 1;
+  const row = document.createElement('div');
+  row.className = 'log-row';
+  row.innerHTML = `<div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;color:var(--faint);text-align:center">${idx}</div>
+    <input class="mini" type="number" value="1" min="1" placeholder="S">
+    <input class="mini" type="number" min="1" placeholder="R">
+    <input class="mini" type="number" step="0.5" placeholder="Kg">
+    <input class="mini" type="number" min="1" max="10" step=".5" placeholder="RPE">
+    <div class="ib del" style="width:18px;height:18px" onclick="this.parentElement.remove()"><svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>`;
+  cont.appendChild(row);
+}
+
+// "Tutto come previsto" — saves the current program day log using calculated kg from %
+async function logAsPlanned() {
+  const athId = UI.athId;
+  if (!athId) { alert('Nessun atleta selezionato'); return; }
+  const prog = activeProg(athId);
+  if (!prog) { alert('Nessun programma attivo'); return; }
+  const wi = curWeekIdx(prog);
+  if (wi < 0) { alert('Il programma non è ancora iniziato'); return; }
+
+  // Find which day is selected (or the first day if none)
+  const dayPick = document.getElementById('lprog-day-pick');
+  const di = dayPick && dayPick.value !== '' ? parseInt(dayPick.value) : 0;
+  const wk = prog.wd[wi];
+  const day = wk?.days?.[di];
+  if (!day?.exs?.length) { alert('Nessun esercizio definito per questo giorno'); return; }
+
+  const date = document.getElementById('l-date').value || new Date().toISOString().slice(0,10);
+  const notes = document.getElementById('l-notes').value;
+  const a = getAth(athId);
+
+  const exs = (day.exs || []).map(ex => {
+    const ref = resolveExerciseRef(a, ex.name, prog.exRefOverrides);
+    const sets = (ex.sets || []).map(st => ({
+      sets: st.s || 1,
+      reps: st.r || 0,
+      kg: kgFromPct(ref, st.p) || 0,
+      rpe: st.rpe || null
+    }));
+    return { name: ex.name, sets };
+  });
+
+  const isComp = document.getElementById('l-is-comp')?.checked || false;
+  const newWorkout = { id: uid(), athleteId: athId, date, notes, exs, isCompetition: isComp };
+  DB.workouts.push(newWorkout);
+
+  // Update PR history
+  if (!a.prHistory) a.prHistory = [];
+  let athChanged = false;
+  exs.forEach(ex => {
+    const topKg = Math.max(...ex.sets.map(s => s.kg || 0));
+    if (topKg > 0) {
+      let lift = null;
+      if (/squat/i.test(ex.name) && !/front/i.test(ex.name)) lift = 'squat';
+      else if (/bench|panca/i.test(ex.name)) lift = 'bench';
+      else if (/(deadlift|stacco)/i.test(ex.name)) lift = 'deadlift';
+      if (lift && topKg > (a[lift] || 0)) { a[lift] = topKg; a.prHistory.push({ lift, kg: topKg, date, isCompetition: isComp }); athChanged = true; }
+    }
+  });
+
+  await dbSaveWorkout(newWorkout);
+  if (athChanged) await dbSaveAthlete(a);
+  closeModal('modal-log');
+  if (UI.athId) renderAthDetail(UI.athId);
+  renderSidebar();
+  renderDash();
+}
+
+async function saveLog() {
+  const athId = UI.athId;
+  if (!athId) { alert('Nessun atleta selezionato'); return; }
+  const isFree = document.getElementById('lfree').style.display !== 'none';
+  const date = isFree ? document.getElementById('lf-date').value : document.getElementById('l-date').value;
+  if (!date) { alert('Inserisci la data'); return; }
+  const notes = isFree ? document.getElementById('lf-notes').value : document.getElementById('l-notes').value;
+  const container = document.getElementById(isFree ? 'lfree-exercises' : 'lprog-exercises');
+  const blocks = container.querySelectorAll('.log-block');
+  const exs = [];
+  blocks.forEach(block => {
+    const nameEl = block.querySelector('input[id$="-name"]');
+    const nameFixed = block.querySelector('div[style*="font-weight:500"]');
+    const name = nameEl ? nameEl.value.trim() : (nameFixed ? nameFixed.textContent.trim() : '');
+    if (!name) return;
+    const rows = block.querySelectorAll('.log-row');
+    const sets = [];
+    rows.forEach(row => {
+      const ins = row.querySelectorAll('.mini');
+      const s = parseFloat(ins[0]?.value) || 1;
+      const r = parseInt(ins[1]?.value) || 0;
+      const kg = parseFloat(ins[2]?.value) || 0;
+      const rpe = parseFloat(ins[3]?.value) || null;
+      if (r || kg) sets.push({ sets: s, reps: r, kg, rpe });
+    });
+    if (sets.length) exs.push({ name, sets });
+  });
+  if (!exs.length) { alert('Aggiungi almeno un esercizio con dati'); return; }
+  const isComp = document.getElementById('l-is-comp')?.checked || false;
+  const newWorkout = { id: uid(), athleteId: athId, date, notes, exs, isCompetition: isComp };
+  DB.workouts.push(newWorkout);
+  // Auto-update maxes from log + record PR history
+  const a = getAth(athId);
+  if (!a.prHistory) a.prHistory = [];
+  let athChanged = false;
+  exs.forEach(ex => {
+    const topKg = Math.max(...ex.sets.map(s => s.kg || 0));
+    if (topKg > 0) {
+      let lift = null;
+      if (/squat/i.test(ex.name) && !/front/i.test(ex.name)) lift = 'squat';
+      else if (/bench|panca/i.test(ex.name)) lift = 'bench';
+      else if (/(deadlift|stacco)/i.test(ex.name)) lift = 'deadlift';
+      if (lift && topKg > (a[lift] || 0)) {
+        a[lift] = topKg;
+        a.prHistory.push({ lift, kg: topKg, date, isCompetition: isComp });
+        athChanged = true;
+      }
+    }
+  });
+  await dbSaveWorkout(newWorkout);
+  if (athChanged) await dbSaveAthlete(a);
+  closeModal('modal-log');
+  if (UI.athId) renderAthDetail(UI.athId);
+  renderSidebar();
+  renderDash();
+}
+
+// ════════════════════════════════════════════════
+// PROGRAM MODAL
+// ════════════════════════════════════════════════
+function openModalProg(preAthId, editId) {
+  UI.editProgId = editId || null;
+  UI.chosenTpl = null;
+  UI.progWD = [];
+  UI.exRefOverrides = {};
+  document.getElementById('modal-prog-title').textContent = editId ? 'Modifica programma' : 'Nuovo programma';
+  const sel = document.getElementById('p-ath');
+  sel.innerHTML = '<option value="">— seleziona —</option>' + DB.athletes.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+
+  // Determine the athlete context: explicit preAthId, or the program being edited,
+  // or (when opened from the athlete detail page) the currently open athlete.
+  let lockedAthId = preAthId || null;
+
+  if (editId) {
+    const p = getProg(editId); if (!p) return;
+    document.getElementById('p-name').value = p.name || '';
+    sel.value = p.athleteId || '';
+    document.getElementById('p-weeks').value = p.weeks || '';
+    document.getElementById('p-freq').value = p.freq || '';
+    document.getElementById('p-start').value = p.startDate || '';
+    document.getElementById('p-contest').value = p.contestDate || '';
+    document.getElementById('p-focus').value = p.focus || '';
+    document.getElementById('p-notes').value = p.notes || '';
+    UI.chosenTpl = p.sourceTpl || null;
+    UI.progWD = JSON.parse(JSON.stringify(p.wd || []));
+    UI.exRefOverrides = JSON.parse(JSON.stringify(p.exRefOverrides || {}));
+    if (UI.athId && UI.athId === p.athleteId) lockedAthId = p.athleteId;
+  } else {
+    ['p-name','p-weeks','p-freq','p-start','p-contest','p-notes'].forEach(x => document.getElementById(x).value = '');
+    document.getElementById('p-focus').value = '';
+    if (!lockedAthId && UI.athId) lockedAthId = UI.athId;
+    if (lockedAthId) sel.value = lockedAthId;
+  }
+
+  // Lock the athlete dropdown when we already know who this program is for
+  if (lockedAthId) {
+    sel.value = lockedAthId;
+    sel.disabled = true;
+    sel.style.opacity = '0.7';
+    sel.style.cursor = 'not-allowed';
+  } else {
+    sel.disabled = false;
+    sel.style.opacity = '';
+    sel.style.cursor = '';
+  }
+
+  buildTplPicker();
+  renderWeekStrip();
+  document.getElementById('modal-prog').classList.add('on');
+}
+
+function buildTplPicker() {
+  document.getElementById('tpl-picker').innerHTML =
+    `<div class="tpl-card${!UI.chosenTpl ? ' on' : ''}" onclick="chooseTpl(null)">
+      <div class="tpl-name">Struttura libera</div>
+      <div class="tpl-sub">Definisci tutto nel tab Settimane</div>
+    </div>` +
+    Object.values(TPL).map(t => `<div class="tpl-card${UI.chosenTpl === t.id ? ' on' : ''}" onclick="chooseTpl('${t.id}')">
+      <div style="font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:${t.color};margin-bottom:4px">${t.name}</div>
+      <div class="tpl-sub">${t.desc}</div>
+    </div>`).join('');
+}
+
+function chooseTpl(id) {
+  UI.chosenTpl = id;
+  buildTplPicker();
+  if (!id) { UI.progWD = []; renderWeekStrip(); return; }
+  const t = TPL[id]; if (!t) return;
+  if (!document.getElementById('p-weeks').value) document.getElementById('p-weeks').value = t.weeks;
+  if (!document.getElementById('p-freq').value) document.getElementById('p-freq').value = t.freq;
+  document.getElementById('p-focus').value = t.focus || '';
+  if (!document.getElementById('p-notes').value) document.getElementById('p-notes').value = t.notes || '';
+  UI.progWD = JSON.parse(JSON.stringify(t.wd));
+  renderWeekStrip();
+}
+
+function onWeeksFreqChange() {
+  syncProgWD();
+  renderWeekStrip();
+}
+
+// Ensure UI.progWD has the right number of weeks/days based on p-weeks / p-freq inputs
+function syncProgWD() {
+  const w = parseInt(document.getElementById('p-weeks').value) || 0;
+  const f = parseInt(document.getElementById('p-freq').value) || 3;
+  while (UI.progWD.length < w) {
+    const wi = UI.progWD.length;
+    const days = [];
+    for (let d = 0; d < f; d++) days.push({ lbl: 'Giorno ' + (d + 1), video: '', note: '', exs: [] });
+    UI.progWD.push({ lbl: 'Settimana ' + (wi + 1), days });
+  }
+  if (UI.progWD.length > w && w > 0) UI.progWD = UI.progWD.slice(0, w);
+}
+
+// Counts total exercises across all weeks/days (used to warn if program has none)
+function countTotalExercises() {
+  return UI.progWD.reduce((sum, wk) => sum + (wk.days || []).reduce((s, d) => s + (d.exs || []).length, 0), 0);
+}
+function updatePtplWarn() {
+  const warn = document.getElementById('ptpl-warn');
+  if (!warn) return;
+  warn.style.display = countTotalExercises() === 0 ? 'inline' : 'none';
+}
+
+// Renders the clickable week/day grid in the template tab
+function renderWeekStrip() {
+  const wrap = document.getElementById('week-strip-wrap');
+  if (!wrap) return;
+  syncProgWD();
+  updatePtplWarn();
+  if (!UI.progWD.length) {
+    wrap.innerHTML = '<div style="color:var(--dim);font-size:11px;margin-top:10px">Imposta settimane e sessioni/settimana nel tab "1. Info programma" per generare la struttura, oppure scegli un template qui sopra.</div>';
+    return;
+  }
+  wrap.innerHTML = `<p style="font-size:12px;font-weight:500;color:var(--sub);margin:14px 0 8px">Clicca un giorno per inserire/modificare gli esercizi (serie, rip, % e RPE):</p>
+  <div class="ws-wrap" style="border:1px solid var(--border);border-radius:var(--rad2);overflow:hidden">
+    ${UI.progWD.map((wk, wi) => `
+      <div class="ws-row" style="cursor:default">
+        <div class="ws-wlbl">${esc(wk.lbl || 'Sett. ' + (wi + 1))}</div>
+        <div class="ws-days">
+          ${(wk.days || []).map((day, di) => {
+            const hasAccessory = (day.exs || []).length > 0;
+            return `<button class="btn btn-g btn-xs" onclick="openDayEditor(${wi},${di})" style="${hasAccessory ? 'border-color:var(--y);color:var(--y)' : ''}">${esc(day.lbl || 'Giorno ' + (di + 1))}${hasAccessory ? ' ✓' : ' (vuoto)'}</button>`;
+          }).join('')}
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+// ── DAY EDITOR POPUP ──
+let curDayWi = null, curDayDi = null;
+
+function openDayEditor(wi, di) {
+  curDayWi = wi; curDayDi = di;
+  const wk = UI.progWD[wi]; const day = wk.days[di];
+  const athId = document.getElementById('p-ath').value;
+  const a = getAth(athId);
+  document.getElementById('modal-day-title').textContent = (wk.lbl || 'Settimana ' + (wi + 1)) + ' — ' + (day.lbl || 'Giorno ' + (di + 1));
+  document.getElementById('modal-day-sub').textContent = a ? a.name : '';
+  renderDayEditorBody();
+  document.getElementById('modal-day').classList.add('on');
+}
+
+function renderDayEditorBody() {
+  const day = UI.progWD[curDayWi].days[curDayDi];
+  const body = document.getElementById('modal-day-body');
+  body.innerHTML = `
+    <div class="fg">
+      <label class="fl">Nome giorno</label>
+      <input class="fi" value="${esc(day.lbl||'')}" oninput="UI.progWD[${curDayWi}].days[${curDayDi}].lbl=this.value;document.getElementById('modal-day-title').textContent=(UI.progWD[${curDayWi}].lbl||'')+' — '+this.value">
+    </div>
+    <p style="font-size:12px;font-weight:500;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 8px">Esercizi del giorno</p>
+    ${day.exs.length === 0 ? '<div style="font-size:11px;color:var(--faint);padding:4px 0 10px">Nessun esercizio — aggiungi con i pulsanti sotto.</div>' : ''}
+    ${day.exs.map((ex, ei) => buildExEditor(curDayWi, curDayDi, ei, ex)).join('')}
+    ${(() => {
+      const athId = document.getElementById('p-ath')?.value;
+      const a = getAth(athId);
+      if (!a) return '';
+      const { ir, vol } = irForDay(day, a, UI.exRefOverrides);
+      if (!ir && !vol) return '';
+      return `<div style="display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--c3);border-radius:var(--rad);margin-top:10px;flex-wrap:wrap">
+        <span style="font-size:10px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px">Sessione:</span>
+        ${ir ? `<span style="font-size:12px;font-weight:700;color:${irColor(ir)}">IR media ${ir}% — ${irLabel(ir)}</span>` : ''}
+        ${vol ? `<span style="font-size:12px;color:var(--sub)">· Volume ${vol.toLocaleString('it')} kg</span>` : ''}
+      </div>`;
+    })()}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1">
+        <label style="font-size:9px;color:var(--dim);letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:3px">Link video</label>
+        <input class="fi" style="font-size:11px" placeholder="https://youtube.com/..." value="${esc(day.video||'')}" oninput="UI.progWD[${curDayWi}].days[${curDayDi}].video=this.value">
+      </div>
+      <div style="flex:1">
+        <label style="font-size:9px;color:var(--dim);letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:3px">Note giorno</label>
+        <input class="fi" style="font-size:11px" placeholder="Obiettivi, note..." value="${esc(day.note||'')}" oninput="UI.progWD[${curDayWi}].days[${curDayDi}].note=this.value">
+      </div>
+    </div>`;
+}
+
+function addExToCurrentDay(isFundamental) {
+  if (curDayWi === null) return;
+  UI.progWD[curDayWi].days[curDayDi].exs.push({
+    name: '',
+    isFundamental: isFundamental,
+    sets: [{ s: 1, r: 5, p: isFundamental ? null : null, rpe: null, note: '' }]
+  });
+  renderDayEditorBody();
+}
+// Legacy alias kept for any remaining references
+function addAccessoryToCurrentDay() { addExToCurrentDay(false); }
+
+// ── PB-REFERENCE POPUP (for exercise variants like "Front Squat") ──
+// Triggered when the coach types/blurs an exercise name that contains
+// squat/bench/deadlift keywords and no decision has been made yet for
+// this exact name in this program.
+function checkExRefPopup(name, wi, di, ei) {
+  name = (name || '').trim();
+  if (!name) return;
+  const cat = detectLiftCategory(name);
+  if (!cat) return;
+  if (UI.exRefOverrides && UI.exRefOverrides[name] !== undefined) return;
+
+  // Don't ask if this exercise is marked as accessory
+  const ex = UI.progWD?.[wi]?.days?.[di]?.exs?.[ei];
+  if (ex && ex.isFundamental === false) return;
+
+  // Don't ask if exercise has no % sets (pure RPE usage)
+  if (ex) {
+    const hasPct = (ex.sets || []).some(st => st.p);
+    if (!hasPct) return;
+  }
+
+  const athId = document.getElementById('p-ath').value;
+  const a = getAth(athId);
+  const mainPB = a?.[cat] || 0;
+  const label = LIFT_LABELS[cat];
+
+  UI.pendingExRefName = name;
+  document.getElementById('modal-exref-title').textContent = 'Riferimento percentuali';
+  document.getElementById('modal-exref-q1').innerHTML =
+    `Vuoi usare il <b>Personal Best ${label}</b>${mainPB ? ` (<b>${mainPB} kg</b>)` : ''} come riferimento per le percentuali di "<b>${esc(name)}</b>"?`;
+  document.getElementById('modal-exref-step1').style.display = '';
+  document.getElementById('modal-exref-step2').style.display = 'none';
+  document.getElementById('modal-exref').classList.add('on');
+}
+
+function answerExRef(usePB) {
+  const name = UI.pendingExRefName;
+  if (!name) { closeModal('modal-exref'); return; }
+  if (usePB) {
+    if (!UI.exRefOverrides) UI.exRefOverrides = {};
+    UI.exRefOverrides[name] = { usePB: true };
+    closeModal('modal-exref');
+    UI.pendingExRefName = null;
+    renderDayEditorBody();
+    return;
+  }
+  // Show step 2: ask for the percentage of the main PB
+  const cat = detectLiftCategory(name);
+  const label = LIFT_LABELS[cat];
+  document.getElementById('modal-exref-q2').innerHTML =
+    `Che percentuale del <b>PB ${label}</b> rappresenta il massimale di "<b>${esc(name)}</b>"?`;
+  document.getElementById('exref-pct').value = '';
+  document.getElementById('modal-exref-step1').style.display = 'none';
+  document.getElementById('modal-exref-step2').style.display = '';
+}
+
+function confirmExRefPct() {
+  const name = UI.pendingExRefName;
+  if (!name) { closeModal('modal-exref'); return; }
+  const pct = parseFloat(document.getElementById('exref-pct').value);
+  if (!pct || pct <= 0 || pct > 100) { alert('Inserisci una percentuale valida (1-100).'); return; }
+  if (!UI.exRefOverrides) UI.exRefOverrides = {};
+  UI.exRefOverrides[name] = { usePB: false, pct };
+  closeModal('modal-exref');
+  UI.pendingExRefName = null;
+  renderDayEditorBody();
+}
+
+
+function buildExEditor(wi, di, ei, ex) {
+  const isFund = ex.isFundamental !== false; // default true for template exercises
+  const ssId = ex.supersetId || null;
+  const day = UI.progWD[wi].days[di];
+  const prevEx = day.exs[ei - 1];
+  const nextEx = day.exs[ei + 1];
+  const inSupersetWithPrev = ssId && prevEx?.supersetId === ssId;
+  const inSupersetWithNext = ssId && nextEx?.supersetId === ssId;
+
+  // IR preview for this exercise
+  const athId = document.getElementById('p-ath')?.value;
+  const a = getAth(athId);
+  const ref = a ? resolveExerciseRef(a, ex.name, UI.exRefOverrides) : 0;
+  const irVal = irForExercise(ex);
+
+  const supersetBorder = ssId ? 'border-left:3px solid var(--p);' : '';
+  const supersetLabel = ssId && inSupersetWithPrev ? `<span style="font-size:9px;color:var(--p);font-weight:700;letter-spacing:.5px">⛓ SUPERSERIE</span>` : '';
+
+  return `<div class="exe-block" id="exe-${wi}-${di}-${ei}" style="${supersetBorder}">
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:7px">
+      <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0;${isFund ? 'background:var(--yd);color:var(--y)' : 'background:var(--c3);color:var(--sub)'}">${isFund ? 'FOND.' : 'ACC.'}</span>
+      ${supersetLabel}
+      <input class="fi" style="flex:1;font-size:12.5px;font-weight:500" placeholder="${isFund ? 'es. Squat, Front Squat...' : 'es. Leg Press, Curl...'}"
+        value="${esc(ex.name||'')}"
+        oninput="UI.progWD[${wi}].days[${di}].exs[${ei}].name=this.value"
+        onblur="checkExRefPopup(this.value,${wi},${di},${ei})">
+      ${irVal ? `<span style="font-size:10px;font-weight:600;color:${irColor(irVal)};flex-shrink:0" title="Intensità relativa media">IR ${irVal}%</span>` : ''}
+      <div class="ib" onclick="toggleSuperset(${wi},${di},${ei})" title="${ssId ? 'Rimuovi dalla superserie' : 'Collega come superserie'}" style="${ssId ? 'color:var(--p);border-color:var(--p)' : ''}">⛓</div>
+      <div class="ib del" onclick="removeEx(${wi},${di},${ei})"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    </div>
+    <div class="exe-set-grid" style="margin-bottom:4px">
+      <div></div>
+      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);text-align:center">Ser.</div>
+      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);text-align:center">Rip.</div>
+      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);text-align:center">%</div>
+      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);text-align:center">RPE</div>
+      <div style="font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint)">Note</div>
+      <div></div>
+    </div>
+    ${(ex.sets || []).map((st, si) => {
+      const kg = kgFromPct(ref, st.p);
+      const irSet = irForSet(st.p, st.r);
+      return `<div class="exe-set-grid" style="margin-bottom:3px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;color:var(--faint);text-align:center">${si+1}</div>
+        <input class="mini" type="number" value="${st.s||1}" min="1" oninput="UI.progWD[${wi}].days[${di}].exs[${ei}].sets[${si}].s=+this.value||1">
+        <input class="mini" type="number" placeholder="5" value="${st.r||''}" oninput="UI.progWD[${wi}].days[${di}].exs[${ei}].sets[${si}].r=+this.value||0">
+        <input class="mini" type="number" placeholder="%" value="${st.p||''}" min="0" max="110" oninput="UI.progWD[${wi}].days[${di}].exs[${ei}].sets[${si}].p=+this.value||null;renderDayEditorBody()">
+        <input class="mini" type="number" placeholder="RPE" value="${st.rpe||''}" min="1" max="10" step=".5" oninput="UI.progWD[${wi}].days[${di}].exs[${ei}].sets[${si}].rpe=+this.value||null">
+        <input class="mini mini-txt" placeholder="nota" value="${esc(st.note||'')}" oninput="UI.progWD[${wi}].days[${di}].exs[${ei}].sets[${si}].note=this.value">
+        <div class="ib del" style="width:18px;height:18px" onclick="removeSet(${wi},${di},${ei},${si})"><svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+      </div>
+      ${(st.p && st.r) ? `<div style="font-size:9px;color:${irColor(irSet)};padding-left:22px;margin-bottom:2px">
+        ${kg ? `${kg}kg · ` : ''}IR ${irSet}% — ${irLabel(irSet)}
+      </div>` : ''}`;
+    }).join('')}
+    <button class="btn btn-g btn-xs" onclick="addSet(${wi},${di},${ei})" style="margin-top:4px">+ serie</button>
+  </div>`;
+}
+
+function removeEx(wi, di, ei) { UI.progWD[wi].days[di].exs.splice(ei, 1); renderDayEditorBody(); }
+function addSet(wi, di, ei) { UI.progWD[wi].days[di].exs[ei].sets.push({ s: 1, r: 5, p: null, rpe: null, note: '' }); renderDayEditorBody(); }
+function removeSet(wi, di, ei, si) { UI.progWD[wi].days[di].exs[ei].sets.splice(si, 1); renderDayEditorBody(); }
+
+function toggleSuperset(wi, di, ei) {
+  const exs = UI.progWD[wi].days[di].exs;
+  const ex = exs[ei];
+  if (ex.supersetId) {
+    // Remove from superset
+    const ssId = ex.supersetId;
+    delete ex.supersetId;
+    // If only one exercise remains in that superset, dissolve it
+    const remaining = exs.filter(e => e.supersetId === ssId);
+    if (remaining.length === 1) delete remaining[0].supersetId;
+  } else {
+    // Try to join the adjacent exercise's superset, or create a new one
+    const prev = exs[ei - 1];
+    const next = exs[ei + 1];
+    if (prev?.supersetId) {
+      ex.supersetId = prev.supersetId;
+    } else if (next?.supersetId) {
+      ex.supersetId = next.supersetId;
+    } else if (prev) {
+      // Create new superset between this and prev
+      const newId = 'ss-' + uid().slice(0, 6);
+      prev.supersetId = newId;
+      ex.supersetId = newId;
+    } else if (next) {
+      const newId = 'ss-' + uid().slice(0, 6);
+      ex.supersetId = newId;
+      next.supersetId = newId;
+    } else {
+      alert('Aggiungi almeno un altro esercizio per creare una superserie.');
+      return;
+    }
+  }
+  renderDayEditorBody();
+}
+
+function saveProg() {
+  const name = document.getElementById('p-name').value.trim();
+  const athId = document.getElementById('p-ath').value;
+  if (!name || !athId) { alert('Nome e atleta sono obbligatori'); return; }
+  syncProgWD();
+  if (countTotalExercises() === 0) {
+    const proceed = confirm('Non hai ancora inserito esercizi in nessun giorno.\n\nVai alla tab "2. Esercizi & settimane" per scegliere un template o aggiungerli manualmente.\n\nVuoi salvare comunque il programma vuoto?');
+    if (!proceed) {
+      document.getElementById('week-strip-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+  }
+  const data = {
+    name, athleteId: athId,
+    weeks: parseInt(document.getElementById('p-weeks').value) || null,
+    freq: parseInt(document.getElementById('p-freq').value) || null,
+    startDate: document.getElementById('p-start').value,
+    contestDate: document.getElementById('p-contest').value,
+    focus: document.getElementById('p-focus').value,
+    notes: document.getElementById('p-notes').value.trim(),
+    sourceTpl: UI.chosenTpl || null,
+    wd: JSON.parse(JSON.stringify(UI.progWD)),
+    exRefOverrides: JSON.parse(JSON.stringify(UI.exRefOverrides || {}))
+  };
+  let saved;
+  if (UI.editProgId) {
+    const i = DB.programs.findIndex(p => p.id === UI.editProgId);
+    if (i >= 0) DB.programs[i] = { ...DB.programs[i], ...data };
+    saved = DB.programs[i];
+  } else {
+    saved = { id: uid(), ...data };
+    DB.programs.push(saved);
+  }
+  dbSaveProgram(saved);
+  closeModal('modal-prog');
+  renderProgs();
+  renderSidebar();
+  if (UI.athId) renderAthDetail(UI.athId);
+}
+
+function deleteProg(id) {
+  if (!confirm('Eliminare il programma?')) return;
+  DB.programs = DB.programs.filter(p => p.id !== id);
+  dbDeleteProgram(id); renderProgs(); renderSidebar();
+}
+
+// Shifts a program's start date by `days` (positive = push start date later,
+// meaning the "current week" moves backward — use when the athlete is behind
+// schedule; negative = pull start date earlier, current week moves forward —
+// use when the athlete is ahead of schedule).
+function shiftProgramStart(id, days) {
+  const p = getProg(id); if (!p || !p.startDate) return;
+  const d = new Date(p.startDate + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  p.startDate = d.toISOString().slice(0, 10);
+  dbSaveProgram(p);
+  renderProgs();
+  renderSidebar();
+  if (UI.athId) renderAthDetail(UI.athId);
+}
+
+// ── DUPLICA PROGRAMMA ──
+let UI_dupSourceId = null;
+
+function openDuplicateProgModal(progId) {
+  const p = getProg(progId); if (!p) return;
+  UI_dupSourceId = progId;
+  document.getElementById('dup-name').value = p.name + ' (copia)';
+  const sel = document.getElementById('dup-ath');
+  sel.innerHTML = DB.athletes.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  sel.value = p.athleteId;
+  document.getElementById('modal-dup').classList.add('on');
+}
+
+function confirmDuplicateProg() {
+  const p = getProg(UI_dupSourceId); if (!p) { closeModal('modal-dup'); return; }
+  const name = document.getElementById('dup-name').value.trim();
+  const athleteId = document.getElementById('dup-ath').value;
+  if (!name || !athleteId) { alert('Nome e atleta sono obbligatori'); return; }
+
+  const copy = {
+    id: uid(),
+    athleteId,
+    name,
+    weeks: p.weeks,
+    freq: p.freq,
+    startDate: '',
+    contestDate: '',
+    focus: p.focus,
+    notes: '',
+    sourceTpl: p.sourceTpl,
+    wd: JSON.parse(JSON.stringify(p.wd || [])),
+    exRefOverrides: JSON.parse(JSON.stringify(p.exRefOverrides || {}))
+  };
+  DB.programs.push(copy);
+  dbSaveProgram(copy);
+  closeModal('modal-dup');
+  renderProgs();
+  renderSidebar();
+  if (UI.athId) renderAthDetail(UI.athId);
+
+  // Open it for editing right away so the coach can set start date / contest date
+  openModalProg(null, copy.id);
+}
+
+// ════════════════════════════════════════════════
+// ATHLETE MODAL
+// ════════════════════════════════════════════════
+function openModalAth(id) {
+  UI.editAthId = id || null;
+  document.getElementById('modal-ath-title').textContent = id ? 'Modifica atleta' : 'Nuovo atleta';
+  if (id) {
+    const a = getAth(id);
+    document.getElementById('a-name').value = a.name || '';
+    document.getElementById('a-dob').value = a.dob || '';
+    document.getElementById('a-email').value = a.email || '';
+    document.getElementById('a-cat').value = a.category || '';
+    document.getElementById('a-fed').value = a.federation || '';
+    document.getElementById('a-bw').value = a.bw || '';
+    document.getElementById('a-sex').value = a.sex || 'M';
+    document.getElementById('a-sq').value = a.squat || '';
+    document.getElementById('a-bp').value = a.bench || '';
+    document.getElementById('a-dl').value = a.deadlift || '';
+    document.getElementById('a-notes').value = a.notes || '';
+    UI.selColor = a.color || COLORS[0];
+  } else {
+    ['a-name','a-dob','a-email','a-bw','a-sq','a-bp','a-dl','a-notes'].forEach(x => document.getElementById(x).value = '');
+    document.getElementById('a-cat').value = '';
+    document.getElementById('a-fed').value = '';
+    document.getElementById('a-sex').value = 'M';
+    UI.selColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+  }
+  buildColorPicker();
+  document.getElementById('modal-ath').classList.add('on');
+}
+
+function buildColorPicker() {
+  document.getElementById('a-colors').innerHTML = COLORS.map(c =>
+    `<div onclick="UI.selColor='${c}';buildColorPicker()" style="width:22px;height:22px;border-radius:50%;background:${c};cursor:pointer;border:2px solid ${UI.selColor === c ? 'rgba(255,255,255,.65)' : 'transparent'};transform:scale(${UI.selColor === c ? 1.15 : 1});transition:all .12s"></div>`
+  ).join('');
+}
+
+function saveAth() {
+  const name = document.getElementById('a-name').value.trim();
+  if (!name) { alert('Nome obbligatorio'); return; }
+  const email = document.getElementById('a-email').value.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Email atleta non valida.'); return; }
+  const data = {
+    name,
+    dob: document.getElementById('a-dob').value,
+    email: email || null,
+    category: document.getElementById('a-cat').value,
+    federation: document.getElementById('a-fed').value,
+    sex: document.getElementById('a-sex').value,
+    bw: parseFloat(document.getElementById('a-bw').value) || null,
+    squat: parseFloat(document.getElementById('a-sq').value) || null,
+    bench: parseFloat(document.getElementById('a-bp').value) || null,
+    deadlift: parseFloat(document.getElementById('a-dl').value) || null,
+    notes: document.getElementById('a-notes').value.trim(),
+    color: UI.selColor
+  };
+  let saved;
+  if (UI.editAthId) {
+    const i = DB.athletes.findIndex(a => a.id === UI.editAthId);
+    DB.athletes[i] = { ...DB.athletes[i], ...data };
+    saved = DB.athletes[i];
+  } else {
+    saved = { id: uid(), prHistory: [], ...data };
+    DB.athletes.push(saved);
+  }
+  dbSaveAthlete(saved);
+  closeModal('modal-ath');
+  renderSidebar();
+  renderDash();
+  if (UI.athId === UI.editAthId) renderAthDetail(UI.athId);
+}
+
+function deleteAthlete(id) {
+  const a = getAth(id);
+  if (!a) return;
+  const progCount = DB.programs.filter(p => p.athleteId === id).length;
+  const workoutCount = DB.workouts.filter(w => w.athleteId === id).length;
+  let msg = `Eliminare l'atleta "${a.name}"?`;
+  if (progCount || workoutCount) {
+    msg += `\n\nVerranno eliminati anche:\n${progCount ? '• ' + progCount + ' programma' + (progCount === 1 ? '' : 'i') + '\n' : ''}${workoutCount ? '• ' + workoutCount + ' allenamento' + (workoutCount === 1 ? '' : 'i') + ' registrato' + (workoutCount === 1 ? '' : 'i') : ''}`;
+  }
+  msg += '\n\nQuesta azione non può essere annullata.';
+  if (!confirm(msg)) return;
+
+  DB.athletes = DB.athletes.filter(a => a.id !== id);
+  DB.programs = DB.programs.filter(p => p.athleteId !== id);
+  DB.workouts = DB.workouts.filter(w => w.athleteId !== id);
+  // Deleting the athlete row cascades to programs/workouts via FK constraints
+  dbDeleteAthlete(id);
+
+  if (UI.athId === id) UI.athId = null;
+  renderSidebar();
+  nav('dashboard');
+}
+
+// ════════════════════════════════════════════════
+// EXPORT ATHLETE DATA
+// ════════════════════════════════════════════════
+function exportAthleteData(id) {
+  const a = getAth(id); if (!a) return;
+  const choice = prompt('Cosa vuoi esportare?\n\n1 = Riepilogo testuale (programma settimana corrente, leggibile)\n2 = Dati completi JSON (backup atleta)\n\nScrivi 1 o 2:', '1');
+  if (choice === '2') exportAthleteJSON(a);
+  else if (choice === '1') exportAthleteText(a);
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = filename;
+  document.body.appendChild(link); link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportAthleteJSON(a) {
+  const data = {
+    athlete: a,
+    programs: DB.programs.filter(p => p.athleteId === a.id),
+    workouts: DB.workouts.filter(w => w.athleteId === a.id)
+  };
+  const fname = 'platform_' + a.name.replace(/\s+/g, '_').toLowerCase() + '_' + new Date().toISOString().slice(0,10) + '.json';
+  downloadFile(fname, JSON.stringify(data, null, 2), 'application/json');
+}
+
+function exportAthleteText(a) {
+  const sq = a.squat || bestMax(a.id, 'squat') || 0;
+  const bp = a.bench || bestMax(a.id, 'bench') || 0;
+  const dl = a.deadlift || bestMax(a.id, 'deadlift') || 0;
+  const tot = sq + bp + dl;
+  const isFem = a.sex === 'F';
+  const wScore = wilks2020(a.bw, tot, isFem);
+  const iScore = ipfGL(a.bw, tot, isFem);
+  const prog = activeProg(a.id);
+  const wi = prog ? curWeekIdx(prog) : -1;
+  const getRef = name => resolveExerciseRef(a, name, prog?.exRefOverrides);
+
+  let txt = `PLATFORM — Riepilogo atleta\n`;
+  txt += `========================================\n`;
+  txt += `Atleta: ${a.name}\n`;
+  if (a.category) txt += `Categoria: ${a.category}\n`;
+  if (a.federation) txt += `Federazione: ${a.federation}\n`;
+  if (a.bw) txt += `Peso corporeo: ${a.bw} kg\n`;
+  txt += `\nMassimali attuali:\n`;
+  txt += `  Squat:    ${sq || '—'} kg\n`;
+  txt += `  Bench:    ${bp || '—'} kg\n`;
+  txt += `  Deadlift: ${dl || '—'} kg\n`;
+  txt += `  Totale:   ${tot || '—'} kg\n`;
+  if (wScore) txt += `  Wilks 2020: ${wScore}\n`;
+  if (iScore) txt += `  IPF GL Points: ${iScore}\n`;
+
+  if (prog) {
+    txt += `\n----------------------------------------\n`;
+    txt += `Programma: ${prog.name}\n`;
+    if (prog.focus) txt += `Focus: ${prog.focus}\n`;
+    if (prog.contestDate) txt += `Data gara/test: ${fmtDate(prog.contestDate)}\n`;
+    if (wi >= 0 && prog.wd?.[wi]) {
+      const wk = prog.wd[wi];
+      txt += `\nSettimana corrente: ${wk.lbl || 'Sett. ' + (wi + 1)} (${wi + 1} di ${prog.wd.length})\n`;
+      (wk.days || []).forEach(day => {
+        txt += `\n  ${day.lbl || 'Giorno'}\n`;
+        (day.exs || []).forEach(ex => {
+          const ref = getRef(ex.name);
+          txt += `    ${ex.name}\n`;
+          (ex.sets || []).forEach(st => {
+            const kg = kgFromPct(ref, st.p);
+            let line = `      ${st.s || 1}×${st.r}`;
+            if (kg) line += ` @ ${kg}kg`;
+            if (st.p) line += ` (${st.p}%)`;
+            if (st.rpe) line += ` RPE${st.rpe}`;
+            if (st.note) line += ` — ${st.note}`;
+            txt += line + '\n';
+          });
+        });
+        if (day.note) txt += `    Note: ${day.note}\n`;
+        if (day.video) txt += `    Video: ${day.video}\n`;
+      });
+    } else if (wi === -1) {
+      txt += `\nProgramma non ancora iniziato (data inizio: ${fmtDate(prog.startDate)})\n`;
+    } else if (wi === -2) {
+      txt += `\nProgramma completato.\n`;
+    }
+  } else {
+    txt += `\nNessun programma attivo.\n`;
+  }
+
+  if (a.notes) {
+    txt += `\n----------------------------------------\n`;
+    txt += `Note coach:\n${a.notes}\n`;
+  }
+
+  txt += `\n----------------------------------------\n`;
+  txt += `Generato il ${fmtDate(new Date().toISOString().slice(0,10))}\n`;
+
+  const fname = 'riepilogo_' + a.name.replace(/\s+/g, '_').toLowerCase() + '_' + new Date().toISOString().slice(0,10) + '.txt';
+  downloadFile(fname, txt, 'text/plain');
+}
+
+// ════════════════════════════════════════════════
+// PDF PROGRAMMA + INVIO EMAIL ALL'ATLETA
+// ════════════════════════════════════════════════
+function buildProgramPDF(prog, a) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const margin = 14;
+  let y = 18;
+
+  // Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(20, 20, 20);
+  doc.text('PLATFORM — Programma di allenamento', margin, y);
+  y += 9;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.setTextColor(60, 60, 60);
+  doc.text(`Atleta: ${a.name}`, margin, y);
+  y += 6;
+  doc.text(`Programma: ${prog.name}`, margin, y);
+  y += 6;
+
+  const metaLine = [
+    prog.focus ? `Focus: ${prog.focus}` : null,
+    prog.startDate ? `Inizio: ${fmtDate(prog.startDate)}` : null,
+    prog.contestDate ? `Gara/test: ${fmtDate(prog.contestDate)}` : null
+  ].filter(Boolean).join('   ·   ');
+  if (metaLine) { doc.text(metaLine, margin, y); y += 6; }
+
+  const sq = a.squat || bestMax(a.id, 'squat') || 0;
+  const bp = a.bench || bestMax(a.id, 'bench') || 0;
+  const dl = a.deadlift || bestMax(a.id, 'deadlift') || 0;
+  doc.text(`Massimali di riferimento — Squat: ${sq || '—'}kg · Panca: ${bp || '—'}kg · Stacco: ${dl || '—'}kg`, margin, y);
+  y += 8;
+
+  // One table per week
+  (prog.wd || []).forEach((wk, wi) => {
+    if (y > 260) { doc.addPage(); y = 18; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(20, 20, 20);
+    doc.text(wk.lbl || `Settimana ${wi + 1}`, margin, y);
+    y += 2;
+
+    (wk.days || []).forEach(day => {
+      const rows = [];
+      const rowMeta = []; // tracks which superset group each row belongs to, for styling
+
+      // Assign a short letter label (A, B, C...) to each distinct superset group in this day
+      const ssLabels = {};
+      let ssLetterCode = 65; // 'A'
+      (day.exs || []).forEach(ex => {
+        if (ex.supersetId && !ssLabels[ex.supersetId]) {
+          ssLabels[ex.supersetId] = String.fromCharCode(ssLetterCode++);
+        }
+      });
+      // Track position within each superset group (A1, A2...)
+      const ssCounters = {};
+
+      (day.exs || []).forEach(ex => {
+        const ref = resolveExerciseRef(a, ex.name, prog.exRefOverrides);
+        let exLabel = ex.name;
+        if (ex.supersetId) {
+          ssCounters[ex.supersetId] = (ssCounters[ex.supersetId] || 0) + 1;
+          exLabel = `⛓ ${ssLabels[ex.supersetId]}${ssCounters[ex.supersetId]}. ${ex.name}`;
+        } else if (ex.isFundamental === false) {
+          exLabel = `(acc.) ${ex.name}`;
+        }
+        (ex.sets || []).forEach((st, si) => {
+          const kg = kgFromPct(ref, st.p);
+          rows.push([
+            si === 0 ? exLabel : '',
+            String(st.s || 1),
+            String(st.r || ''),
+            st.p ? st.p + '%' : '—',
+            kg ? kg + ' kg' : '—',
+            st.rpe ? String(st.rpe) : '—',
+            st.note || ''
+          ]);
+          rowMeta.push(ex.supersetId || null);
+        });
+      });
+      if (!rows.length) return;
+
+      if (y > 250) { doc.addPage(); y = 18; }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(40, 40, 40);
+      doc.text(day.lbl || 'Giorno', margin, y + 5);
+      y += 7;
+
+      // Assign a light background tint per superset group (cycling through a small palette)
+      const ssColors = [[237,233,255],[255,241,214],[214,247,236],[255,224,224]];
+      const ssColorMap = {};
+      let ssColorIdx = 0;
+      Object.keys(ssLabels).forEach(id => { ssColorMap[id] = ssColors[ssColorIdx % ssColors.length]; ssColorIdx++; });
+
+      doc.autoTable({
+        startY: y,
+        margin: { left: margin, right: margin },
+        head: [['Esercizio', 'Serie', 'Rip', '%', 'Kg', 'RPE', 'Note']],
+        body: rows,
+        styles: { fontSize: 9, cellPadding: 1.8 },
+        headStyles: { fillColor: [35, 39, 50], textColor: [255, 255, 255] },
+        columnStyles: {
+          0: { cellWidth: 50 },
+          1: { cellWidth: 16, halign: 'center' },
+          2: { cellWidth: 16, halign: 'center' },
+          3: { cellWidth: 16, halign: 'center' },
+          4: { cellWidth: 20, halign: 'center' },
+          5: { cellWidth: 16, halign: 'center' },
+          6: { cellWidth: 'auto' }
+        },
+        didParseCell: function(data) {
+          const ssId = rowMeta[data.row.index];
+          if (ssId && ssColorMap[ssId]) {
+            data.cell.styles.fillColor = ssColorMap[ssId];
+          }
+        }
+      });
+      y = doc.lastAutoTable.finalY + 2;
+
+      if (Object.keys(ssLabels).length) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(8);
+        doc.setTextColor(120, 120, 120);
+        doc.text('⛓ = esercizi in superserie (eseguiti in sequenza senza recupero tra loro)', margin, y);
+        y += 5;
+      }
+
+      if (day.note) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(90, 90, 90);
+        doc.text('Note: ' + day.note, margin, y);
+        y += 5;
+      }
+      if (day.video) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(60, 90, 200);
+        doc.text('Video: ' + day.video, margin, y);
+        y += 5;
+      }
+    });
+    y += 3;
+  });
+
+  // Footer with generation date
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(150, 150, 150);
+  doc.text(`Generato il ${fmtDate(new Date().toISOString().slice(0,10))} — PLATFORM Powerlifting Coach`, margin, 290);
+
+  return doc;
+}
+
+function downloadProgramPDF(progId) {
+  const prog = getProg(progId); if (!prog) return;
+  const a = getAth(prog.athleteId); if (!a) return;
+  const doc = buildProgramPDF(prog, a);
+  const fname = 'programma_' + a.name.replace(/\s+/g, '_').toLowerCase() + '_' + prog.name.replace(/\s+/g, '_').toLowerCase() + '.pdf';
+  doc.save(fname);
+}
+
+function emailProgramToAthlete(progId) {
+  const prog = getProg(progId); if (!prog) return;
+  const a = getAth(prog.athleteId); if (!a) return;
+
+  if (!a.email) {
+    if (confirm(`Non hai ancora salvato un'email per ${a.name}.\n\nVuoi aggiungerla ora nella scheda atleta?`)) {
+      openModalAth(a.id);
+    }
+    return;
+  }
+
+  // Generate and download the PDF first, so the coach can attach it
+  const doc = buildProgramPDF(prog, a);
+  const fname = 'programma_' + a.name.replace(/\s+/g, '_').toLowerCase() + '_' + prog.name.replace(/\s+/g, '_').toLowerCase() + '.pdf';
+  doc.save(fname);
+
+  // Then open the coach's email client with a pre-filled message
+  const subject = `Il tuo programma: ${prog.name}`;
+  const body = `Ciao ${a.name},\n\nin allegato trovi il programma "${prog.name}".\n\n` +
+    `(Ricordati di allegare il file PDF appena scaricato: ${fname})\n\n` +
+    `Buon allenamento!`;
+  const mailto = `mailto:${encodeURIComponent(a.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  setTimeout(() => {
+    alert(`PDF scaricato come "${fname}".\n\nSi aprirà ora il tuo client email: ricordati di allegare il file scaricato prima di inviare.`);
+    window.location.href = mailto;
+  }, 300);
+}
+
+// ════════════════════════════════════════════════
+// TABS & MODALS
+// ════════════════════════════════════════════════
+function switchTab(tabId) {
+  // Tabs removed — single unified modal, nothing to switch
+  // Kept as no-op for any remaining references
+}
+function switchLogTab(tabId) {
+  ['lprog','lfree'].forEach(t => {
+    document.getElementById(t).style.display = t === tabId ? '' : 'none';
+    const btn = document.getElementById('tab-' + t);
+    if (btn) btn.classList.toggle('on', t === tabId);
+  });
+}
+function closeModal(id) { document.getElementById(id).classList.remove('on'); }
+document.querySelectorAll('.backdrop').forEach(b => b.addEventListener('click', e => { if (e.target === b) b.classList.remove('on'); }));
+
+// Chiudi il modale più in alto con Escape
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  // Find the last (topmost) open backdrop and close it
+  const open = [...document.querySelectorAll('.backdrop.on')];
+  if (open.length) {
+    open[open.length - 1].classList.remove('on');
+    e.preventDefault();
+  }
+});
+
+// ════════════════════════════════════════════════
+// INIT (auth-gated)
+// ════════════════════════════════════════════════
+function showContestAlerts() {
+  const urgents = DB.programs.filter(p => { const d = daysTo(p.contestDate); return d !== null && d >= 0 && d <= 7; });
+  if (urgents.length) {
+    const msg = urgents.map(p => {
+      const d = daysTo(p.contestDate); const a = getAth(p.athleteId);
+      return `• ${p.name}${a ? ' (' + a.name + ')' : ''}: ${d === 0 ? 'OGGI' : 'fra ' + d + ' giorno' + (d === 1 ? '' : 'i')} — ${fmtDate(p.contestDate)}`;
+    }).join('\n');
+    alert('⚠️  AVVISO GARA / TEST\n\n' + msg + '\n\nControlla la sezione Programmi!');
+  }
+}
+
+async function initApp() {
+  await dbLoad();
+  renderSidebar();
+  renderDash();
+  setTimeout(showContestAlerts, 400);
+}
+
+async function checkSession() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) {
+    CURRENT_USER = data.session.user;
+    showApp();
+    await initApp();
+  } else {
+    showAuth();
+  }
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN' && session) {
+    CURRENT_USER = session.user;
+    showApp();
+    initApp();
+  } else if (event === 'SIGNED_OUT') {
+    CURRENT_USER = null;
+    DB = { athletes: [], programs: [], workouts: [] };
+    UI.athId = null;
+    showAuth();
+  }
+});
+
+checkSession();
+</script>
+</body>
+</html>
+
